@@ -1,0 +1,13 @@
+Universal Anti-Split is an open-source Android utility that merges Split APKs (XAPK, APKM, APKS, AAB) or installed split apps into a single, self-contained standalone APK for easy backup, sharing, and offline installation.
+
+Features:
+* Merge Split APKs (XAPK, APKM, APKS, AAB) and installed split apps into one standalone APK
+* Dual engine: high-performance Rust NDK native core with pure Kotlin JVM fallback
+* Automatic AndroidManifest.xml sanitization and resources.arsc merging
+* 16 KB page-size alignment for Android 15+ compatibility
+* On-device APK signing with Google apksig (Signature Scheme v1 / v2 / v3)
+* Batch merge queue for converting multiple apps at once
+* Conversion history with detailed APK inspection (version, size, SDK range, ABIs)
+* In-app installation via PackageInstaller, share, or open output folder
+* Material You design with dynamic color, light, dark, and AMOLED themes
+* 100% offline, open-source (GPL-3.0), with no ads or trackers

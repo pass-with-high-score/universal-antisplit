@@ -1,0 +1,13 @@
+Universal Anti-Split là công cụ Android mã nguồn mở giúp gộp các gói Split APK (XAPK, APKM, APKS, AAB) hoặc ứng dụng đã cài đặt thành một tệp APK độc lập để dễ dàng sao lưu, chia sẻ và cài đặt ngoại tuyến.
+
+Tính năng nổi bật:
+* Gộp Split APK (XAPK, APKM, APKS, AAB) và ứng dụng đã cài đặt thành một tệp APK duy nhất
+* Động cơ kép: lõi Rust NDK hiệu năng cao kết hợp dự phòng Kotlin JVM thuần
+* Tự động làm sạch AndroidManifest.xml và gộp resources.arsc
+* Căn chỉnh trang 16 KB tương thích đầy đủ với Android 15+
+* Ký APK ngay trên thiết bị bằng Google apksig (Signature Scheme v1 / v2 / v3)
+* Hỗ trợ gộp hàng loạt nhiều ứng dụng cùng lúc
+* Quản lý lịch sử chuyển đổi với thông tin chi tiết APK (phiên bản, dung lượng, SDK, ABI)
+* Cài đặt trực tiếp trong ứng dụng qua PackageInstaller hoặc chia sẻ tệp
+* Giao diện Material You với màu động, chế độ sáng, tối và AMOLED
+* Hoạt động hoàn toàn ngoại tuyến, mã nguồn mở (GPL-3.0), không quảng cáo hay theo dõi

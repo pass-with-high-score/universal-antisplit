@@ -1,0 +1,4 @@
+Universal Anti-Split v1.0.1:
+• Biên dịch PMS hook DEX trực tiếp từ mã nguồn Java trong quá trình build Gradle
+• Tắt Google DependencyInfoBlock cho F-Droid và build tái tạo
+• Bổ sung đầy đủ metadata Fastlane cho F-Droid

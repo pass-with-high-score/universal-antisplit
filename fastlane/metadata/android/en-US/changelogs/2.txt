@@ -1,0 +1,4 @@
+Universal Anti-Split v1.0.1:
+• Build PMS hook DEX directly from Java source during Gradle build
+• Disable Google DependencyInfoBlock for F-Droid & reproducible builds
+• Add complete Fastlane metadata for F-Droid

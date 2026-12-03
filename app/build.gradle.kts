@@ -12,8 +12,13 @@ android {
         applicationId = "app.pwhs.universalantisplit"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     buildTypes {
@@ -51,9 +56,102 @@ android {
 
     sourceSets {
         getByName("main") {
-            jniLibs.srcDirs("../rust-antisplit/jniLibs")
+            jniLibs.directories.add("../rust-antisplit/jniLibs")
         }
     }
+}
+
+abstract class CompilePmsHookDexTask : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val srcDir: DirectoryProperty
+
+    @get:Input
+    abstract val compileSdkVersion: Property<Int>
+
+    @get:Input
+    abstract val buildToolsVersion: Property<String>
+
+    @get:Internal
+    abstract val sdkDirectory: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun compile() {
+        val sdkDir = sdkDirectory.get().asFile
+        val androidJar = File(sdkDir, "platforms/android-${compileSdkVersion.get()}/android.jar")
+        val isWindows = System.getProperty("os.name").lowercase().contains("win")
+        val d8Bin = File(sdkDir, "build-tools/${buildToolsVersion.get()}/${if (isWindows) "d8.bat" else "d8"}")
+
+        require(androidJar.exists()) { "android.jar not found at ${androidJar.absolutePath}" }
+        require(d8Bin.exists()) { "d8 not found at ${d8Bin.absolutePath}" }
+
+        val classesOut = temporaryDir.resolve("classes").apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        val dexTmp = temporaryDir.resolve("dex").apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        val rawOut = outputDir.get().asFile.resolve("raw").apply {
+            mkdirs()
+        }
+
+        val javaFiles = srcDir.get().asFile.walkTopDown()
+            .filter { it.isFile && it.extension == "java" }
+            .map { it.absolutePath }
+            .toList()
+        require(javaFiles.isNotEmpty()) { "No Java sources found in ${srcDir.get().asFile.absolutePath}" }
+
+        val javacCmd = listOf(
+            "javac",
+            "-source", "8",
+            "-target", "8",
+            "-cp", androidJar.absolutePath,
+            "-d", classesOut.absolutePath,
+        ) + javaFiles
+
+        val javacProc = ProcessBuilder(javacCmd).inheritIO().start()
+        check(javacProc.waitFor() == 0) { "javac failed compiling PMS hook sources" }
+
+        val classFiles = classesOut.walkTopDown()
+            .filter { it.isFile && it.extension == "class" }
+            .map { it.absolutePath }
+            .toList()
+
+        val d8Cmd = listOf(
+            d8Bin.absolutePath,
+            "--release",
+            "--min-api", "24",
+            "--lib", androidJar.absolutePath,
+            "--output", dexTmp.absolutePath,
+        ) + classFiles
+
+        val d8Proc = ProcessBuilder(d8Cmd).inheritIO().start()
+        check(d8Proc.waitFor() == 0) { "d8 failed building antisplit_pms_hook.dex" }
+
+        val classesDex = File(dexTmp, "classes.dex")
+        require(classesDex.exists()) { "d8 did not produce classes.dex" }
+        classesDex.copyTo(File(rawOut, "antisplit_pms_hook.dex"), overwrite = true)
+    }
+}
+
+val compilePmsHookDex = tasks.register<CompilePmsHookDexTask>("compilePmsHookDex") {
+    srcDir.set(rootProject.layout.projectDirectory.dir("pms-hook/src/main/java"))
+    sdkDirectory.set(androidComponents.sdkComponents.sdkDirectory)
+    compileSdkVersion.set(android.compileSdk ?: 36)
+    buildToolsVersion.set(android.buildToolsVersion)
+    outputDir.set(layout.buildDirectory.dir("generated/pmsHookRes"))
+}
+
+androidComponents.onVariants { variant ->
+    variant.sources.res?.addGeneratedSourceDirectory(
+        compilePmsHookDex,
+        CompilePmsHookDexTask::outputDir,
+    )
 }
 
 kotlin {
