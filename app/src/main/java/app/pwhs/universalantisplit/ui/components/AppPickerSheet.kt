@@ -3,6 +3,8 @@ package app.pwhs.universalantisplit.ui.components
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -145,32 +147,43 @@ fun AppPickerSheet(
 
             // Filter Chips & Mode
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.S),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    FilterChip(
-                        selected = !onlySplits,
-                        onClick = { onlySplits = false },
-                        label = { Text(stringResource(R.string.picker_filter_all, apps.size)) },
-                        shape = MaterialTheme.shapes.small
-                    )
-                    FilterChip(
-                        selected = onlySplits,
-                        onClick = { onlySplits = true },
-                        label = { Text(stringResource(R.string.picker_filter_only_splits, apps.count { it.isSplitApp })) },
-                        leadingIcon = {
-                            Icon(imageVector = Icons.Rounded.Layers, contentDescription = null, modifier = Modifier.size(16.dp))
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        ),
-                        shape = MaterialTheme.shapes.small
-                    )
-                }
-
+                FilterChip(
+                    selected = !onlySplits,
+                    onClick = { onlySplits = false },
+                    label = {
+                        Text(
+                            text = stringResource(R.string.picker_filter_all, apps.size),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    },
+                    shape = MaterialTheme.shapes.small
+                )
+                FilterChip(
+                    selected = onlySplits,
+                    onClick = { onlySplits = true },
+                    label = {
+                        Text(
+                            text = stringResource(R.string.picker_filter_only_splits, apps.count { it.isSplitApp }),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(imageVector = Icons.Rounded.Layers, contentDescription = null, modifier = Modifier.size(16.dp))
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    ),
+                    shape = MaterialTheme.shapes.small
+                )
                 FilterChip(
                     selected = isMultiSelect,
                     onClick = {
@@ -179,7 +192,9 @@ fun AppPickerSheet(
                     },
                     label = {
                         Text(
-                            text = if (isMultiSelect) stringResource(R.string.picker_mode_single_select) else stringResource(R.string.picker_mode_multi_select)
+                            text = if (isMultiSelect) stringResource(R.string.picker_mode_single_select) else stringResource(R.string.picker_mode_multi_select),
+                            maxLines = 1,
+                            softWrap = false,
                         )
                     },
                     leadingIcon = {

@@ -2,7 +2,7 @@ Universal Anti-Split là công cụ Android mã nguồn mở giúp gộp các g�
 
 Tính năng nổi bật:
 * Gộp Split APK (XAPK, APKM, APKS, AAB) và ứng dụng đã cài đặt thành một tệp APK duy nhất
-* Động cơ kép: lõi Rust NDK hiệu năng cao kết hợp dự phòng Kotlin JVM thuần
+* Lõi xử lý kép: lõi Rust NDK hiệu năng cao kết hợp dự phòng Kotlin JVM thuần
 * Tự động làm sạch AndroidManifest.xml và gộp resources.arsc
 * Căn chỉnh trang 16 KB tương thích đầy đủ với Android 15+
 * Ký APK ngay trên thiết bị bằng Google apksig (Signature Scheme v1 / v2 / v3)

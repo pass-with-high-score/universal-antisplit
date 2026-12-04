@@ -27,6 +27,7 @@ val appModule = module {
     single { app.pwhs.universalantisplit.engine.merger.SplitExtractionHelper(get()) }
     single { app.pwhs.universalantisplit.engine.ApkFileInfoReader(get()) }
     single { app.pwhs.universalantisplit.engine.ApkInstaller(get()) }
+    single { app.pwhs.universalantisplit.engine.updater.AppUpdateChecker(get(), get()) }
 
     // Room Database & History
     single {

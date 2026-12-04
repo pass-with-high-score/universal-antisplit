@@ -1,0 +1,7 @@
+Universal Anti-Split v1.1.0:
+• APK compression modes (Store, Balanced, Maximum) + Rust raw-stream copy
+• Redesigned Settings hub with search and Material 3 segmented cards
+• Built-in In-App Update checker & installer via GitHub Releases
+• Refreshed Material 3 onboarding & Telegram chat group link
+• Streaming APK copy to prevent OOM on large games & log all errors in History
+• Fixed App Picker chip layout and dark mode PairIP warning contrast

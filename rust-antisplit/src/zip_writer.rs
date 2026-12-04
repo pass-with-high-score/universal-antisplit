@@ -1,9 +1,12 @@
 use std::io::{self, Seek, SeekFrom, Write};
 use byteorder::{LittleEndian, WriteBytesExt};
+use flate2::write::DeflateEncoder;
+use flate2::Compression;
 
 pub struct AlignedZipWriter<W: Write + Seek> {
     writer: W,
     central_directory: Vec<CentralDirectoryHeader>,
+    align_16kb: bool,
 }
 
 struct CentralDirectoryHeader {
@@ -20,18 +23,23 @@ struct CentralDirectoryHeader {
 
 impl<W: Write + Seek> AlignedZipWriter<W> {
     pub fn new(writer: W) -> Self {
+        Self::with_alignment(writer, true)
+    }
+
+    pub fn with_alignment(writer: W, align_16kb: bool) -> Self {
         Self {
             writer,
             central_directory: Vec::new(),
+            align_16kb,
         }
     }
 
     /// Determines the alignment requirement for a file:
-    /// - `.so` -> 16384 bytes (16KB)
+    /// - `.so` -> 16384 bytes (16KB) or 4096 bytes (4KB)
     /// - all other stored entries -> 4 bytes (Android zipalign 4 requirement)
-    fn get_alignment(name: &str) -> usize {
-        if name.ends_with(".so") {
-            16384
+    fn get_alignment(&self, name: &str) -> usize {
+        if name.starts_with("lib/") && name.ends_with(".so") {
+            if self.align_16kb { 16384 } else { 4096 }
         } else {
             4
         }
@@ -39,8 +47,38 @@ impl<W: Write + Seek> AlignedZipWriter<W> {
 
     /// Writes raw uncompressed bytes with proper alignment for `.so` and `resources.arsc`.
     pub fn write_stored_entry(&mut self, name: &str, data: &[u8], crc32: u32) -> io::Result<()> {
-        let align = Self::get_alignment(name);
+        let align = self.get_alignment(name);
         self.write_entry_internal(name, data, crc32, 0, align)
+    }
+
+    /// Writes an APK entry using the requested compression level (0 = STORED, 1..=9 = DEFLATE),
+    /// while always keeping `resources.arsc`, `lib/**/*.so`, and originally stored assets uncompressed.
+    pub fn write_entry(
+        &mut self,
+        name: &str,
+        data: &[u8],
+        crc32: u32,
+        original_stored: bool,
+        compression_level: u32,
+    ) -> io::Result<()> {
+        let is_resources_arsc = name == "resources.arsc";
+        let is_native_lib = name.starts_with("lib/") && name.ends_with(".so");
+        let must_store = is_resources_arsc || is_native_lib || original_stored || compression_level == 0;
+
+        if must_store {
+            return self.write_stored_entry(name, data, crc32);
+        }
+
+        let level = Compression::new(compression_level.min(9));
+        let mut encoder = DeflateEncoder::new(Vec::with_capacity(data.len()), level);
+        encoder.write_all(data)?;
+        let compressed = encoder.finish()?;
+
+        if compressed.len() < data.len() {
+            self.write_raw_entry(name, &compressed, crc32, data.len() as u32, 8, 0)
+        } else {
+            self.write_stored_entry(name, data, crc32)
+        }
     }
 
     /// Writes pre-compressed (DEFLATE) data directly (e.g. copied from existing APK).

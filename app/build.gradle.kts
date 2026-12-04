@@ -7,13 +7,17 @@ plugins {
 
 android {
     namespace = "app.pwhs.universalantisplit"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
     defaultConfig {
         applicationId = "app.pwhs.universalantisplit"
         minSdk = 24
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.1.0"
     }
 
     dependenciesInfo {
@@ -50,7 +54,7 @@ android {
 
     packaging {
       resources {
-        excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        excludes += "/META-INF/{AL2.0,LGPL2.1,LICENSE.md,LICENSE-notice.md,NOTICE.md}"
       }
     }
 
@@ -81,7 +85,17 @@ abstract class CompilePmsHookDexTask : DefaultTask() {
     @TaskAction
     fun compile() {
         val sdkDir = sdkDirectory.get().asFile
-        val androidJar = File(sdkDir, "platforms/android-${compileSdkVersion.get()}/android.jar")
+        val sdkVer = compileSdkVersion.get()
+        val androidJar = listOf(
+            File(sdkDir, "platforms/android-$sdkVer.1/android.jar"),
+            File(sdkDir, "platforms/android-$sdkVer.0/android.jar"),
+            File(sdkDir, "platforms/android-$sdkVer/android.jar"),
+        ).firstOrNull { it.exists() }
+            ?: File(sdkDir, "platforms").listFiles()
+                ?.filter { it.isDirectory && it.name.startsWith("android-$sdkVer") }
+                ?.map { File(it, "android.jar") }
+                ?.firstOrNull { it.exists() }
+            ?: File(sdkDir, "platforms/android-$sdkVer/android.jar")
         val isWindows = System.getProperty("os.name").lowercase().contains("win")
         val d8Bin = File(sdkDir, "build-tools/${buildToolsVersion.get()}/${if (isWindows) "d8.bat" else "d8"}")
 

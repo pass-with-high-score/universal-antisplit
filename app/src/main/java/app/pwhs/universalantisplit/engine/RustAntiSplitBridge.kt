@@ -27,7 +27,13 @@ object RustAntiSplitBridge {
     private external fun nativeInitLogger()
     external fun nativeGetEngineVersion(): String
     external fun nativeSanitizeManifest(manifestBytes: ByteArray): ByteArray
-    external fun nativeMergeSplits(baseApkPath: String, splitPaths: Array<String>, outputPath: String): Boolean
+    external fun nativeMergeSplits(
+        baseApkPath: String,
+        splitPaths: Array<String>,
+        outputPath: String,
+        align16Kb: Boolean = true,
+        compressionLevel: Int = 6,
+    ): Boolean
     external fun nativeVerifyApkIntegrity(apkPath: String): String?
     external fun nativeFindSelfApkPath(): String?
 }

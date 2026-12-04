@@ -29,6 +29,10 @@ import app.pwhs.universalantisplit.ui.main.MainScreen
 import app.pwhs.universalantisplit.ui.onboarding.OnboardingScreen
 import app.pwhs.universalantisplit.ui.settings.LanguageScreen
 import app.pwhs.universalantisplit.ui.settings.SettingsScreen
+import app.pwhs.universalantisplit.ui.settings.screens.AboutScreen
+import app.pwhs.universalantisplit.ui.settings.screens.AppearanceSettingsScreen
+import app.pwhs.universalantisplit.ui.settings.screens.EngineSettingsScreen
+import app.pwhs.universalantisplit.ui.settings.screens.SigningSettingsScreen
 import kotlinx.coroutines.flow.first
 
 @Composable
@@ -46,7 +50,9 @@ fun MainNavigation() {
     val backStack = rememberNavBackStack(initialNavKey)
     val currentDestination = backStack.lastOrNull() ?: initialNavKey
 
-    val showBottomBar = currentDestination !is Language && currentDestination !is Onboarding
+    val showBottomBar = currentDestination is Main ||
+        currentDestination is History ||
+        currentDestination is Settings
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -133,13 +139,25 @@ fun MainNavigation() {
                     entry<Settings> {
                         SettingsScreen(
                             onBackClick = null,
-                            onHistoryClick = {
-                                backStack.clear()
-                                backStack.add(Main)
-                                backStack.add(History)
-                            },
-                            onLanguageClick = { backStack.add(Language) }
+                            onAppearanceClick = { backStack.add(AppearanceSettings) },
+                            onLanguageClick = { backStack.add(Language) },
+                            onEngineClick = { backStack.add(EngineSettings) },
+                            onSigningClick = { backStack.add(SigningSettings) },
+                            onAboutClick = { backStack.add(About) },
+                            onReplayOnboardingClick = { backStack.add(Onboarding) },
                         )
+                    }
+                    entry<AppearanceSettings> {
+                        AppearanceSettingsScreen(onBackClick = { backStack.removeLastOrNull() })
+                    }
+                    entry<EngineSettings> {
+                        EngineSettingsScreen(onBackClick = { backStack.removeLastOrNull() })
+                    }
+                    entry<SigningSettings> {
+                        SigningSettingsScreen(onBackClick = { backStack.removeLastOrNull() })
+                    }
+                    entry<About> {
+                        AboutScreen(onBackClick = { backStack.removeLastOrNull() })
                     }
                     entry<History> {
                         HistoryScreen(onNavigateBack = null)

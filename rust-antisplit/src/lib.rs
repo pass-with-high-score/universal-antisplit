@@ -1,5 +1,5 @@
 use jni::objects::{JByteArray, JClass, JObjectArray, JString};
-use jni::sys::{jboolean, jbyteArray, jstring, JNI_FALSE, JNI_TRUE};
+use jni::sys::{jboolean, jbyteArray, jint, jstring, JNI_FALSE, JNI_TRUE};
 use jni::JNIEnv;
 use log::{error, info};
 
@@ -62,6 +62,8 @@ pub extern "system" fn Java_app_pwhs_universalantisplit_engine_RustAntiSplitBrid
     base_apk_path: JString,
     split_paths: JObjectArray,
     output_path: JString,
+    align_16kb: jboolean,
+    compression_level: jint,
 ) -> jboolean {
     let base_path: String = match env.get_string(&base_apk_path) {
         Ok(s) => s.into(),
@@ -107,7 +109,14 @@ pub extern "system" fn Java_app_pwhs_universalantisplit_engine_RustAntiSplitBrid
         out_path
     );
 
-    let options = merger::MergeOptions::default();
+    let options = merger::MergeOptions {
+        align_16kb: align_16kb != JNI_FALSE,
+        compression_level: compression_level.clamp(0, 9) as u32,
+    };
+    info!(
+        "Rust nativeMergeSplits options: align_16kb={}, compression_level={}",
+        options.align_16kb, options.compression_level
+    );
     match merger::merge_apks(&base_path, &splits, &out_path, &options) {
         Ok(_) => {
             info!("Rust nativeMergeSplits completed successfully");

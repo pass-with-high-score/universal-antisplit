@@ -9,6 +9,7 @@ import app.pwhs.universalantisplit.data.local.dataStore
 import app.pwhs.universalantisplit.data.repository.HistoryRepository
 import app.pwhs.universalantisplit.domain.AppLanguage
 import app.pwhs.universalantisplit.domain.AppThemePreset
+import app.pwhs.universalantisplit.domain.CompressionMode
 import app.pwhs.universalantisplit.domain.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +21,10 @@ import kotlinx.coroutines.launch
 import android.net.Uri
 import app.pwhs.universalantisplit.domain.KeystoreInfo
 import app.pwhs.universalantisplit.engine.signer.ApkSignerManager
+import app.pwhs.universalantisplit.engine.updater.AppReleaseInfo
+import app.pwhs.universalantisplit.engine.updater.AppUpdateChecker
+import app.pwhs.universalantisplit.engine.updater.UpdateCheckResult
+import app.pwhs.universalantisplit.ui.settings.components.AppUpdateUiState
 import app.pwhs.universalantisplit.R
 import timber.log.Timber
 
@@ -31,18 +36,23 @@ data class SettingsUiState(
     val autoSign: Boolean = true,
     val bypassSignature: Boolean = false,
     val align16Kb: Boolean = true,
+    val compressionMode: CompressionMode = CompressionMode.Default,
     val cleanCache: Boolean = true,
     val outputDir: String = "/sdcard/Download/UniversalAntiSplit",
     val appLanguage: AppLanguage = AppLanguage.System,
+    val appVersion: String = "1.0.1",
     val keystoreInfo: KeystoreInfo? = null,
     val isKeystoreLoading: Boolean = false,
     val keystoreMessage: String? = null,
+    val updateState: AppUpdateUiState = AppUpdateUiState(),
+    val showUpdateDialog: Boolean = false,
 )
 
 class SettingsScreenViewModel(
     private val context: Context,
     private val historyRepository: HistoryRepository,
     private val apkSignerManager: ApkSignerManager,
+    private val appUpdateChecker: AppUpdateChecker,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -60,6 +70,7 @@ class SettingsScreenViewModel(
                 val autoSign = prefs[PreferenceKeys.AUTO_SIGN] ?: true
                 val bypassSignature = prefs[PreferenceKeys.BYPASS_SIGNATURE] ?: false
                 val align16Kb = prefs[PreferenceKeys.ALIGN_16KB] ?: true
+                val compressionMode = CompressionMode.fromName(prefs[PreferenceKeys.COMPRESSION_MODE])
                 val cleanCache = prefs[PreferenceKeys.CLEAN_CACHE] ?: true
                 val outputDir = prefs[PreferenceKeys.OUTPUT_DIR] ?: "/sdcard/Download/UniversalAntiSplit"
                 val appLanguage = AppLanguage.fromTag(prefs[PreferenceKeys.APP_LANGUAGE])
@@ -73,6 +84,7 @@ class SettingsScreenViewModel(
                         autoSign = autoSign,
                         bypassSignature = bypassSignature,
                         align16Kb = align16Kb,
+                        compressionMode = compressionMode,
                         cleanCache = cleanCache,
                         outputDir = outputDir,
                         appLanguage = appLanguage,
@@ -80,7 +92,122 @@ class SettingsScreenViewModel(
                 }
             }
         }
+        _uiState.update { it.copy(appVersion = appUpdateChecker.getCurrentVersionName()) }
         loadKeystoreInfo()
+        checkForUpdates(manual = false)
+    }
+
+    fun checkForUpdates(manual: Boolean = true) {
+        if (_uiState.value.updateState.isChecking || _uiState.value.updateState.isDownloading) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    updateState = it.updateState.copy(
+                        isChecking = true,
+                        statusMessage = null,
+                    )
+                )
+            }
+            when (val result = appUpdateChecker.checkForUpdate()) {
+                is UpdateCheckResult.UpdateAvailable -> {
+                    _uiState.update {
+                        it.copy(
+                            updateState = it.updateState.copy(
+                                isChecking = false,
+                                availableRelease = result.release,
+                                currentVersion = result.currentVersion,
+                            ),
+                            showUpdateDialog = manual,
+                        )
+                    }
+                }
+                is UpdateCheckResult.UpToDate -> {
+                    _uiState.update {
+                        it.copy(
+                            updateState = it.updateState.copy(
+                                isChecking = false,
+                                availableRelease = null,
+                                currentVersion = result.currentVersion,
+                                statusMessage = if (manual) {
+                                    context.getString(R.string.update_up_to_date, result.currentVersion)
+                                } else null,
+                            )
+                        )
+                    }
+                }
+                is UpdateCheckResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            updateState = it.updateState.copy(
+                                isChecking = false,
+                                statusMessage = if (manual) {
+                                    context.getString(R.string.update_check_failed, result.message)
+                                } else null,
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun openUpdateDialog() {
+        if (_uiState.value.updateState.availableRelease != null) {
+            _uiState.update { it.copy(showUpdateDialog = true) }
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        _uiState.update { it.copy(showUpdateDialog = false) }
+    }
+
+    fun downloadAndInstallUpdate(release: AppReleaseInfo) {
+        if (_uiState.value.updateState.isDownloading) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    updateState = it.updateState.copy(
+                        isDownloading = true,
+                        downloadedBytes = 0L,
+                        totalBytes = release.assetSizeBytes,
+                    )
+                )
+            }
+            val result = appUpdateChecker.downloadAndInstall(release) { downloaded, total ->
+                _uiState.update {
+                    it.copy(
+                        updateState = it.updateState.copy(
+                            downloadedBytes = downloaded,
+                            totalBytes = total,
+                        )
+                    )
+                }
+            }
+            result.onSuccess {
+                _uiState.update {
+                    it.copy(
+                        updateState = it.updateState.copy(isDownloading = false),
+                        showUpdateDialog = false,
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        updateState = it.updateState.copy(
+                            isDownloading = false,
+                            statusMessage = context.getString(
+                                R.string.update_download_failed,
+                                err.localizedMessage ?: "Error",
+                            ),
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearUpdateStatusMessage() {
+        _uiState.update { it.copy(updateState = it.updateState.copy(statusMessage = null)) }
     }
 
     fun clearAllHistory() {
@@ -141,6 +268,14 @@ class SettingsScreenViewModel(
         viewModelScope.launch {
             context.dataStore.edit { prefs ->
                 prefs[PreferenceKeys.ALIGN_16KB] = enabled
+            }
+        }
+    }
+
+    fun setCompressionMode(mode: CompressionMode) {
+        viewModelScope.launch {
+            context.dataStore.edit { prefs ->
+                prefs[PreferenceKeys.COMPRESSION_MODE] = mode.name
             }
         }
     }

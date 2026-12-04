@@ -101,6 +101,39 @@
     <string name="settings_align16kb_desc">Tối ưu hóa các thư viện native .so để tương thích đầy đủ Android 15+</string>
     <string name="settings_clean_cache_title">Dọn dẹp cache tự động</string>
     <string name="settings_clean_cache_desc">Tự động xóa các tệp APK tạm trong bộ nhớ đệm sau khi hoàn tất</string>
+    <string name="settings_compression_title">Kiểu nén APK</string>
+    <string name="settings_compression_desc">Áp dụng cho DEX, manifest và tài nguyên; luôn giữ không nén cho resources.arsc và .so</string>
+    <string name="settings_compression_store">Không nén</string>
+    <string name="settings_compression_store_desc">Nhanh nhất (Store), dung lượng APK lớn hơn</string>
+    <string name="settings_compression_default">Cân bằng</string>
+    <string name="settings_compression_default_desc">Nén DEFLATE mặc định, cân bằng tốc độ và dung lượng</string>
+    <string name="settings_compression_max">Tối đa</string>
+    <string name="settings_compression_max_desc">Nén DEFLATE mức cao nhất, APK nhỏ nhất nhưng chậm hơn</string>
+    <string name="settings_hub_interface">Giao diện &amp; Cá nhân hóa</string>
+    <string name="settings_hub_appearance_sub">Chủ đề sáng/tối, AMOLED, màu nhấn và Dynamic Color</string>
+    <string name="settings_hub_processing">Anti-Split &amp; Đóng gói</string>
+    <string name="settings_hub_engine_title">Xử lý &amp; Nén APK</string>
+    <string name="settings_hub_signing_title">Ký số &amp; Keystore</string>
+    <string name="settings_hub_signing_sub">Tự động ký APK, Kill Signature và quản lý keystore</string>
+    <string name="settings_hub_updates_help">Cập nhật &amp; Hỗ trợ</string>
+    <string name="settings_check_update_title">Kiểm tra cập nhật</string>
+    <string name="settings_check_update_sub">Tự động tải và cài đặt phiên bản mới nhất từ GitHub</string>
+    <string name="settings_replay_onboarding_title">Xem lại hướng dẫn ban đầu</string>
+    <string name="settings_replay_onboarding_sub">Mở lại màn hình giới thiệu và thiết lập nhanh</string>
+    <string name="settings_search_hint">Tìm kiếm cài đặt…</string>
+    <string name="settings_search_no_results">Không tìm thấy cài đặt nào</string>
+    <string name="settings_search_no_results_sub">Không có mục nào khớp với \"%1$s\"</string>
+    <string name="update_available_title">Đã có bản cập nhật mới</string>
+    <string name="update_version_transition">v%1$s → v%2$s</string>
+    <string name="update_up_to_date">Bạn đang dùng phiên bản mới nhất (v%1$s)</string>
+    <string name="update_check_failed">Không thể kiểm tra cập nhật: %1$s</string>
+    <string name="update_checking">Đang kiểm tra cập nhật…</string>
+    <string name="update_downloading">Đang tải xuống bản cập nhật…</string>
+    <string name="update_download_failed">Tải bản cập nhật thất bại: %1$s</string>
+    <string name="update_btn_download">Cập nhật ngay</string>
+    <string name="update_btn_open_github">Mở trên GitHub</string>
+    <string name="update_btn_later">Để sau</string>
+    <string name="update_banner_action">Cập nhật</string>
 
     <string name="settings_section_signature">Ký số APK (Google apksig)</string>
     <string name="settings_auto_sign_desc">Ký APK với khóa Keystore RSA-2048 (Scheme v1, v2, v3)</string>
@@ -375,6 +408,8 @@
     <string name="about_telegram_desc">Tham gia cộng đồng Telegram để trao đổi, cập nhật tin tức và nhận hỗ trợ từ nhà phát triển.</string>
     <string name="about_telegram_tag">Cộng đồng chính thức</string>
     <string name="about_telegram_link" translatable="false">https://t.me/blockads_android</string>
+    <string name="about_telegram_chat_title">Nhóm thảo luận Telegram</string>
+    <string name="about_telegram_chat_desc">Trò chuyện, báo lỗi và trao đổi trực tiếp với cộng đồng (@blockads_android_chat)</string>
 
     <!-- About Section Labels (Universal Installer Style) -->
     <string name="about_section_app">Ứng dụng</string>

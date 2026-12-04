@@ -10,8 +10,12 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import app.pwhs.universalantisplit.R
+import app.pwhs.universalantisplit.data.local.PreferenceKeys
+import app.pwhs.universalantisplit.data.local.dataStore
 import app.pwhs.universalantisplit.data.local.db.entity.ConversionHistory
 import app.pwhs.universalantisplit.data.repository.HistoryRepository
+import app.pwhs.universalantisplit.domain.CompressionMode
+import kotlinx.coroutines.flow.first
 import app.pwhs.universalantisplit.engine.merger.ApkMerger
 import app.pwhs.universalantisplit.engine.merger.ApkOutputManager
 import app.pwhs.universalantisplit.engine.merger.ExtractedSplits
@@ -89,12 +93,21 @@ class ApkMergerWorker(
 
             val tempMergedFile = File(applicationContext.cacheDir, "merged_worker_${System.currentTimeMillis()}.apk")
 
+            val prefs = applicationContext.dataStore.data.first()
+            val align16Kb = prefs[PreferenceKeys.ALIGN_16KB] ?: true
+            val compressionMode = CompressionMode.fromName(prefs[PreferenceKeys.COMPRESSION_MODE])
+
             // 2. Perform merge
             val mergeResult = apkMerger.merge(
                 baseApkFile = extracted.baseApk,
                 splitFiles = extracted.splitApks,
                 outputApkFile = tempMergedFile,
-                options = MergeOptions(autoSign = autoSign, bypassSignature = bypassSignature),
+                options = MergeOptions(
+                    autoSign = autoSign,
+                    bypassSignature = bypassSignature,
+                    align16Kb = align16Kb,
+                    compressionMode = compressionMode,
+                ),
                 onProgress = { progress, statusResId, count ->
                     val text = if (count > 0) applicationContext.getString(statusResId, count) else applicationContext.getString(statusResId)
                     val progressPercent = (progress * 100).toInt()
@@ -148,11 +161,12 @@ class ApkMergerWorker(
                     KEY_STATUS_TEXT to applicationContext.getString(R.string.status_merge_completed)
                 )
             )
-        } catch (e: Exception) {
-            Timber.e(e, "Worker failed to merge APKs")
+        } catch (t: Throwable) {
+            if (t is kotlinx.coroutines.CancellationException) throw t
+            Timber.e(t, "Worker failed to merge APKs")
             extractedSplits?.let { splitExtractionHelper.cleanup(it) }
 
-            val errorMsg = e.message ?: e.localizedMessage ?: "Unknown error"
+            val errorMsg = t.message ?: t.localizedMessage ?: t.javaClass.simpleName
 
             // Record failure to Room history
             historyRepository.addHistory(

@@ -19,11 +19,15 @@ pub enum MergeError {
 
 pub struct MergeOptions {
     pub align_16kb: bool,
+    pub compression_level: u32,
 }
 
 impl Default for MergeOptions {
     fn default() -> Self {
-        Self { align_16kb: true }
+        Self {
+            align_16kb: true,
+            compression_level: 6,
+        }
     }
 }
 
@@ -31,14 +35,17 @@ pub fn merge_apks<P: AsRef<Path>, S: AsRef<Path>>(
     base_apk_path: P,
     split_apk_paths: &[S],
     output_path: P,
-    _options: &MergeOptions,
+    options: &MergeOptions,
 ) -> Result<(), MergeError> {
     let base_file = File::open(&base_apk_path)
         .map_err(|_| MergeError::BaseNotFound(base_apk_path.as_ref().to_string_lossy().to_string()))?;
     let mut base_zip = ZipArchive::new(BufReader::new(base_file))?;
 
     let out_file = File::create(&output_path)?;
-    let mut writer = AlignedZipWriter::new(BufWriter::with_capacity(512 * 1024, out_file));
+    let mut writer = AlignedZipWriter::with_alignment(
+        BufWriter::with_capacity(512 * 1024, out_file),
+        options.align_16kb,
+    );
 
     let mut existing_entries = HashSet::new();
     let mut max_dex = 1;
@@ -47,25 +54,30 @@ pub fn merge_apks<P: AsRef<Path>, S: AsRef<Path>>(
 
     // Step 1: Process base.apk
     for i in 0..base_zip.len() {
-        let mut entry = base_zip.by_index(i)?;
-        let name = entry.name().to_string();
+        let name = {
+            let raw = base_zip.by_index_raw(i)?;
+            raw.name().to_string()
+        };
 
         if is_signature_file(&name) {
             continue;
         }
 
-        let mut data = Vec::with_capacity(entry.size() as usize);
-        entry.read_to_end(&mut data)?;
-
         if name == "AndroidManifest.xml" {
+            let mut entry = base_zip.by_index(i)?;
+            let mut data = Vec::with_capacity(entry.size() as usize);
+            entry.read_to_end(&mut data)?;
             let sanitized = manifest::sanitize_axml(&data);
             let crc = crc32fast::hash(&sanitized);
-            writer.write_stored_entry(&name, &sanitized, crc)?;
+            writer.write_entry(&name, &sanitized, crc, false, options.compression_level)?;
             existing_entries.insert(name);
             continue;
         }
 
         if name == "resources.arsc" {
+            let mut entry = base_zip.by_index(i)?;
+            let mut data = Vec::with_capacity(entry.size() as usize);
+            entry.read_to_end(&mut data)?;
             base_arsc_data = Some(data);
             continue;
         }
@@ -76,8 +88,7 @@ pub fn merge_apks<P: AsRef<Path>, S: AsRef<Path>>(
             }
         }
 
-        let crc = entry.crc32();
-        writer.write_stored_entry(&name, &data, crc)?;
+        copy_entry_from_archive(&mut base_zip, i, &name, &mut writer, options)?;
         existing_entries.insert(name);
     }
 
@@ -98,39 +109,38 @@ pub fn merge_apks<P: AsRef<Path>, S: AsRef<Path>>(
         };
 
         for i in 0..split_zip.len() {
-            let mut entry = match split_zip.by_index(i) {
-                Ok(e) => e,
+            let name = match split_zip.by_index_raw(i) {
+                Ok(raw) => raw.name().to_string(),
                 Err(_) => continue,
             };
-            let name = entry.name().to_string();
 
             if is_signature_file(&name) || name == "AndroidManifest.xml" {
                 continue;
             }
 
-            let mut data = Vec::with_capacity(entry.size() as usize);
-            if entry.read_to_end(&mut data).is_err() {
-                continue;
-            }
-
             if name == "resources.arsc" {
-                split_arsc_list.push(data);
+                if let Ok(mut entry) = split_zip.by_index(i) {
+                    let mut data = Vec::with_capacity(entry.size() as usize);
+                    if entry.read_to_end(&mut data).is_ok() {
+                        split_arsc_list.push(data);
+                    }
+                }
                 continue;
             }
 
             if parse_dex_index(&name).is_some() {
                 next_dex += 1;
                 let renumbered_name = format!("classes{}.dex", next_dex);
-                let crc = crc32fast::hash(&data);
-                writer.write_stored_entry(&renumbered_name, &data, crc)?;
-                existing_entries.insert(renumbered_name);
+                if copy_entry_from_archive(&mut split_zip, i, &renumbered_name, &mut writer, options).is_ok() {
+                    existing_entries.insert(renumbered_name);
+                }
                 continue;
             }
 
             if !existing_entries.contains(&name) {
-                let crc = entry.crc32();
-                writer.write_stored_entry(&name, &data, crc)?;
-                existing_entries.insert(name);
+                if copy_entry_from_archive(&mut split_zip, i, &name, &mut writer, options).is_ok() {
+                    existing_entries.insert(name);
+                }
             }
         }
     }
@@ -151,6 +161,43 @@ pub fn merge_apks<P: AsRef<Path>, S: AsRef<Path>>(
     }
 
     writer.finish()?;
+    Ok(())
+}
+
+fn copy_entry_from_archive<R: Read + io::Seek, W: io::Write + io::Seek>(
+    archive: &mut ZipArchive<R>,
+    index: usize,
+    output_name: &str,
+    writer: &mut AlignedZipWriter<W>,
+    options: &MergeOptions,
+) -> Result<(), MergeError> {
+    let is_native_lib = output_name.starts_with("lib/") && output_name.ends_with(".so");
+    if options.compression_level == 6 {
+        let mut raw = archive.by_index_raw(index)?;
+        let method = raw.compression();
+        let crc = raw.crc32();
+        let uncompressed_size = raw.size() as u32;
+
+        if method == zip::CompressionMethod::Deflated && !is_native_lib {
+            let mut raw_bytes = Vec::with_capacity(raw.compressed_size() as usize);
+            raw.read_to_end(&mut raw_bytes)?;
+            writer.write_raw_entry(output_name, &raw_bytes, crc, uncompressed_size, 8, 0)?;
+            return Ok(());
+        }
+        if method == zip::CompressionMethod::Stored {
+            let mut raw_bytes = Vec::with_capacity(raw.size() as usize);
+            raw.read_to_end(&mut raw_bytes)?;
+            writer.write_stored_entry(output_name, &raw_bytes, crc)?;
+            return Ok(());
+        }
+    }
+
+    let mut entry = archive.by_index(index)?;
+    let orig_stored = entry.compression() == zip::CompressionMethod::Stored;
+    let crc = entry.crc32();
+    let mut data = Vec::with_capacity(entry.size() as usize);
+    entry.read_to_end(&mut data)?;
+    writer.write_entry(output_name, &data, crc, orig_stored, options.compression_level)?;
     Ok(())
 }
 

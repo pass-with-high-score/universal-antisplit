@@ -1,0 +1,7 @@
+Universal Anti-Split v1.1.0:
+• Chọn kiểu nén APK (Không nén, Cân bằng, Tối đa) + Rust raw-stream copy
+• Thiết kế lại Cài đặt Material 3 kèm tìm kiếm
+• Cập nhật trực tiếp trong app từ GitHub Releases
+• Làm mới Onboarding Material 3 & thêm nhóm Telegram
+• Stream copy chống OOM game lớn và ghi đủ lỗi vào Lịch sử
+• Sửa lỗi chip chọn app & màu cảnh báo PairIP Dark Mode

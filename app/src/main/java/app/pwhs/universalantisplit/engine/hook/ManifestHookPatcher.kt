@@ -27,7 +27,7 @@ object ManifestHookPatcher {
         // Add PmsHookProvider under <application> with highest initialization priority (initOrder).
         // This keeps the original Application class (e.g. ShopeeApplication) 100% intact,
         // completely preventing ClassCastException while ensuring the PMS hook runs on app launch.
-        val provider = app.createChildElement("provider")
+        val provider = app.newElement("provider")
         provider.getOrCreateAndroidAttribute(AndroidManifest.NAME_name, AndroidManifest.ID_name)
             .setValueAsString(HOOK_PROVIDER_CLASS)
         provider.getOrCreateAndroidAttribute(AndroidManifest.NAME_authorities, AndroidManifest.ID_authorities)

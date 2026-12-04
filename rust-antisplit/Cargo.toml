@@ -13,6 +13,7 @@ log = "0.4"
 android_logger = "0.14"
 thiserror = "2.0"
 zip = { version = "2.2", default-features = false, features = ["deflate"] }
+flate2 = "1.1"
 byteorder = "1.5"
 crc32fast = "1.4"
 

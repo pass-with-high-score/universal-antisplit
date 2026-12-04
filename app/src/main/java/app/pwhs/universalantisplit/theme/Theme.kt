@@ -200,8 +200,8 @@ val LightExtendedColors = ExtendedColors(
 
 val DarkExtendedColors = ExtendedColors(
     warning = WarningDark,
-    onWarning = Color(0xFF3E2700),
-    warningContainer = Color(0xFF4E3600),
+    onWarning = Color(0xFFFDE68A),
+    warningContainer = Color(0xFF3E2C0A),
     success = SuccessDark,
 )
 

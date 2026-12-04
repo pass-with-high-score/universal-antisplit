@@ -14,6 +14,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
+import app.pwhs.universalantisplit.domain.CompressionMode
 import app.pwhs.universalantisplit.engine.hook.ManifestHookPatcher
 import app.pwhs.universalantisplit.engine.hook.PmsHookInjector
 import app.pwhs.universalantisplit.engine.hook.SignatureExtractor
@@ -21,6 +22,8 @@ import app.pwhs.universalantisplit.engine.hook.SignatureExtractor
 data class MergeOptions(
     val autoSign: Boolean = true,
     val bypassSignature: Boolean = false,
+    val align16Kb: Boolean = true,
+    val compressionMode: CompressionMode = CompressionMode.Default,
 )
 
 /**
@@ -69,6 +72,8 @@ class ApkMerger(
                         baseApkFile.absolutePath,
                         splitPaths,
                         tempUnsignedApk.absolutePath,
+                        options.align16Kb,
+                        options.compressionMode.level,
                     )
                 }.getOrDefault(false)
 
@@ -81,7 +86,11 @@ class ApkMerger(
             }
 
             if (!mergedViaRust) {
-                ApkZipWriter(BufferedOutputStream(FileOutputStream(tempUnsignedApk)), align16Kb = true).use { writer ->
+                ApkZipWriter(
+                    outputStream = BufferedOutputStream(FileOutputStream(tempUnsignedApk)),
+                    align16Kb = options.align16Kb,
+                    compressionLevel = options.compressionMode.level,
+                ).use { writer ->
                     // Step 1: Process base.apk
                     onProgress(0.3f, R.string.status_cleaning_manifest, 0)
                     val baseResult = processBaseApk(
