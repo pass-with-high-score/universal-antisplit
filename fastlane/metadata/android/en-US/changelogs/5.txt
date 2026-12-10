@@ -1,0 +1,3 @@
+Universal Anti-Split v1.1.2:
+• Added en-US phone screenshots for F-Droid listing
+• Reproducible builds verified for F-Droid

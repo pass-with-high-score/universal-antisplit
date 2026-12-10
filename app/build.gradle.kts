@@ -16,8 +16,8 @@ android {
         applicationId = "app.pwhs.universalantisplit"
         minSdk = 24
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.1.1"
+        versionCode = 5
+        versionName = "1.1.2"
     }
 
     ndkVersion = "27.2.12479018"

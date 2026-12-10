@@ -1,0 +1,3 @@
+Universal Anti-Split v1.1.2:
+• Bổ sung ảnh chụp màn hình en-US cho F-Droid
+• Xác minh Reproducible Builds cho F-Droid
