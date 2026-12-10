@@ -1,0 +1,2 @@
+Universal Anti-Split v1.1.1:
+• Bật Reproducible Builds cho F-Droid (cố định NDK r27c, JDK 21 và biên dịch Rust/DEX nhất quán)

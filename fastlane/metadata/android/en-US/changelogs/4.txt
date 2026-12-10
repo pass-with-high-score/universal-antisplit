@@ -1,0 +1,2 @@
+Universal Anti-Split v1.1.1:
+• Enabled reproducible builds for F-Droid (pinned NDK r27c, JDK 21, and deterministic Rust/DEX compilation)

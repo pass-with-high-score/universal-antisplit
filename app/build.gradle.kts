@@ -16,9 +16,11 @@ android {
         applicationId = "app.pwhs.universalantisplit"
         minSdk = 24
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 4
+        versionName = "1.1.1"
     }
+
+    ndkVersion = "27.2.12479018"
 
     dependenciesInfo {
         includeInApk = false
@@ -29,6 +31,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = false
+            vcsInfo.include = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -117,6 +120,7 @@ abstract class CompilePmsHookDexTask : DefaultTask() {
         val javaFiles = srcDir.get().asFile.walkTopDown()
             .filter { it.isFile && it.extension == "java" }
             .map { it.absolutePath }
+            .sorted()
             .toList()
         require(javaFiles.isNotEmpty()) { "No Java sources found in ${srcDir.get().asFile.absolutePath}" }
 
@@ -134,6 +138,7 @@ abstract class CompilePmsHookDexTask : DefaultTask() {
         val classFiles = classesOut.walkTopDown()
             .filter { it.isFile && it.extension == "class" }
             .map { it.absolutePath }
+            .sorted()
             .toList()
 
         val d8Cmd = listOf(
