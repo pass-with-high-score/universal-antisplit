@@ -103,12 +103,15 @@ fun HistoryScreen(
             value = if (item.isSuccessful) viewModel.readApkInfo(item.outputPath) else null
         }
 
-        fun startOrToast(buildIntent: (java.io.File) -> Intent, fallbackRes: Int) {
+        fun startFirstOrToast(buildIntents: (java.io.File) -> List<Intent>, fallbackRes: Int) {
             val file = viewModel.resolveApkFile(item.outputPath)
             if (file != null && file.exists()) {
-                runCatching {
-                    context.startActivity(buildIntent(file).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
-                }.onFailure {
+                val launched = buildIntents(file).any { intent ->
+                    runCatching {
+                        context.startActivity(intent)
+                    }.isSuccess
+                }
+                if (!launched) {
                     Toast.makeText(context, context.getString(fallbackRes), Toast.LENGTH_SHORT).show()
                 }
             } else {
@@ -119,7 +122,19 @@ fun HistoryScreen(
         HistoryItemActionsSheet(
             item = item,
             apkInfo = apkInfo,
-            onInstall = { viewModel.installApk(item.outputPath) },
+            onInstall = {
+                val file = viewModel.resolveApkFile(item.outputPath)
+                val launched = if (file != null && file.exists()) {
+                    runCatching {
+                        context.startActivity(viewModel.createInstallIntent(file))
+                    }.isSuccess
+                } else {
+                    false
+                }
+                if (!launched) {
+                    viewModel.installApk(item.outputPath)
+                }
+            },
             onShare = {
                 val file = viewModel.resolveApkFile(item.outputPath)
                 if (file != null && file.exists()) {
@@ -131,7 +146,7 @@ fun HistoryScreen(
                     Toast.makeText(context, context.getString(R.string.history_file_not_found), Toast.LENGTH_SHORT).show()
                 }
             },
-            onOpenFolder = { startOrToast(viewModel::createOpenFolderIntent, R.string.history_no_folder_app) },
+            onOpenFolder = { startFirstOrToast(viewModel::createOpenFolderIntents, R.string.history_no_folder_app) },
             onCopyPath = {
                 clipboard.setText(AnnotatedString(item.outputPath))
                 Toast.makeText(

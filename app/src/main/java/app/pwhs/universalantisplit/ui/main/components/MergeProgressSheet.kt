@@ -20,7 +20,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -39,7 +41,10 @@ fun MergeProgressSheet(
     isMerging: Boolean,
     progress: Float,
     statusText: String,
-    sheetState: SheetState = rememberModalBottomSheetState(),
+    sheetState: SheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { it != SheetValue.Hidden },
+    ),
 ) {
     if (!isMerging) return
 
@@ -54,6 +59,7 @@ fun MergeProgressSheet(
         onDismissRequest = { /* non-dismissible while merging */ },
         sheetState = sheetState,
         dragHandle = null,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(

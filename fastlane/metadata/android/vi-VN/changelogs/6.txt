@@ -1,0 +1,4 @@
+Universal Anti-Split v1.1.3:
+• Loại bỏ thư viện native x86 thừa để các ABI trong APK đồng nhất thư viện
+• Khóa đóng hộp thoại tiến trình khi đang ghép APK
+• Cải thiện nút Cài đặt APK và Mở thư mục chứa tệp trong Lịch sử trên HyperOS / Android mới

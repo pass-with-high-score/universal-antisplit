@@ -1,5 +1,6 @@
 package app.pwhs.universalantisplit.engine.merger
 
+import android.app.DownloadManager
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
@@ -7,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
@@ -132,18 +134,49 @@ class ApkOutputManager(private val context: Context) {
         return if (file.canRead()) Uri.fromFile(file) else null
     }
 
-    fun createOpenFolderIntent(file: File): Intent {
-        val folder = file.parentFile ?: file
+    fun createInstallIntent(file: File): Intent {
         val uri = FileProvider.getUriForFile(
             context,
             "${context.packageName}.provider",
-            folder
+            file
         )
         return Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, "resource/folder")
+            setDataAndType(uri, "application/vnd.android.package-archive")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
+    }
+
+    fun createOpenFolderIntent(file: File): Intent = createOpenFolderIntents(file).first()
+
+    fun createOpenFolderIntents(file: File): List<Intent> {
+        val intents = mutableListOf<Intent>()
+        val downloadsFolderUri = DocumentsContract.buildDocumentUri(
+            "com.android.externalstorage.documents",
+            "primary:${Environment.DIRECTORY_DOWNLOADS}/UniversalAntiSplit"
+        )
+        intents += Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(downloadsFolderUri, DocumentsContract.Document.MIME_TYPE_DIR)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        intents += Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val folder = file.parentFile ?: file
+        runCatching {
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.provider",
+                folder
+            )
+            intents += Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "resource/folder")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
+        return intents
     }
 
     fun createShareIntent(file: File): Intent {

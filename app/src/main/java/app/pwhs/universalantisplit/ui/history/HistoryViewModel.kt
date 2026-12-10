@@ -88,9 +88,11 @@ class HistoryViewModel(
 
     fun resolveApkFile(outputPath: String): File? = apkOutputManager.resolveApkFile(outputPath)
 
+    fun createInstallIntent(file: File): Intent = apkOutputManager.createInstallIntent(file)
+
     fun createShareIntent(file: File): Intent = apkOutputManager.createShareIntent(file)
 
-    fun createOpenFolderIntent(file: File): Intent = apkOutputManager.createOpenFolderIntent(file)
+    fun createOpenFolderIntents(file: File): List<Intent> = apkOutputManager.createOpenFolderIntents(file)
 
     fun installApk(outputPath: String) {
         val uri = apkOutputManager.resolveApkUri(outputPath)

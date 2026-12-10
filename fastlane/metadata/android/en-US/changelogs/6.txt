@@ -1,0 +1,4 @@
+Universal Anti-Split v1.1.3:
+• Excluded stray x86 AndroidX native libs so all supported ABIs ship consistent native libraries
+• Made the merge progress modal non-dismissible while an operation is active
+• Improved Install APK and Open containing folder intents in History for HyperOS and modern Android devices

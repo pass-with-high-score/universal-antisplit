@@ -16,8 +16,8 @@ android {
         applicationId = "app.pwhs.universalantisplit"
         minSdk = 24
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.1.2"
+        versionCode = 6
+        versionName = "1.1.3"
     }
 
     ndkVersion = "27.2.12479018"
@@ -56,6 +56,9 @@ android {
     }
 
     packaging {
+      jniLibs {
+        excludes += "lib/x86/*.so"
+      }
       resources {
         excludes += "/META-INF/{AL2.0,LGPL2.1,LICENSE.md,LICENSE-notice.md,NOTICE.md}"
       }
