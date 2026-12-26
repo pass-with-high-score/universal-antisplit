@@ -1,0 +1,7 @@
+Universal Anti-Split v1.1.4:
+• Sửa làm sạch AndroidManifest.xml để không làm hỏng app có chữ "split" trong tên gói/lớp/nhãn và bổ sung xử lý isSplitRequired trong Rust
+• Đảm bảo ứng dụng 100% ngoại tuyến: bỏ quyền INTERNET, bỏ tự kiểm tra cập nhật GitHub và bộ tự cập nhật trong app
+• Sửa nhận diện base APK trong XAPK qua manifest.json (split_apks) bất kể thứ tự tệp trong ZIP
+• Sửa gộp resources.arsc trong Rust cho loại tài nguyên chỉ có ở split (tên giả ?1)
+• Sửa lỗi cài đặt bản gộp trùng tên luôn mở đúng tệp mới nhất
+• Đổi ngôn ngữ mặc định sang tiếng Anh (chuyển tiếng Việt sang values-vi) và bỏ mô tả AAB chưa hỗ trợ

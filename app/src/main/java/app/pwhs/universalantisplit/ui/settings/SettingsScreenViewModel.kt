@@ -21,10 +21,7 @@ import kotlinx.coroutines.launch
 import android.net.Uri
 import app.pwhs.universalantisplit.domain.KeystoreInfo
 import app.pwhs.universalantisplit.engine.signer.ApkSignerManager
-import app.pwhs.universalantisplit.engine.updater.AppReleaseInfo
 import app.pwhs.universalantisplit.engine.updater.AppUpdateChecker
-import app.pwhs.universalantisplit.engine.updater.UpdateCheckResult
-import app.pwhs.universalantisplit.ui.settings.components.AppUpdateUiState
 import app.pwhs.universalantisplit.R
 import timber.log.Timber
 
@@ -44,8 +41,6 @@ data class SettingsUiState(
     val keystoreInfo: KeystoreInfo? = null,
     val isKeystoreLoading: Boolean = false,
     val keystoreMessage: String? = null,
-    val updateState: AppUpdateUiState = AppUpdateUiState(),
-    val showUpdateDialog: Boolean = false,
 )
 
 class SettingsScreenViewModel(
@@ -94,120 +89,6 @@ class SettingsScreenViewModel(
         }
         _uiState.update { it.copy(appVersion = appUpdateChecker.getCurrentVersionName()) }
         loadKeystoreInfo()
-        checkForUpdates(manual = false)
-    }
-
-    fun checkForUpdates(manual: Boolean = true) {
-        if (_uiState.value.updateState.isChecking || _uiState.value.updateState.isDownloading) return
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    updateState = it.updateState.copy(
-                        isChecking = true,
-                        statusMessage = null,
-                    )
-                )
-            }
-            when (val result = appUpdateChecker.checkForUpdate()) {
-                is UpdateCheckResult.UpdateAvailable -> {
-                    _uiState.update {
-                        it.copy(
-                            updateState = it.updateState.copy(
-                                isChecking = false,
-                                availableRelease = result.release,
-                                currentVersion = result.currentVersion,
-                            ),
-                            showUpdateDialog = manual,
-                        )
-                    }
-                }
-                is UpdateCheckResult.UpToDate -> {
-                    _uiState.update {
-                        it.copy(
-                            updateState = it.updateState.copy(
-                                isChecking = false,
-                                availableRelease = null,
-                                currentVersion = result.currentVersion,
-                                statusMessage = if (manual) {
-                                    context.getString(R.string.update_up_to_date, result.currentVersion)
-                                } else null,
-                            )
-                        )
-                    }
-                }
-                is UpdateCheckResult.Error -> {
-                    _uiState.update {
-                        it.copy(
-                            updateState = it.updateState.copy(
-                                isChecking = false,
-                                statusMessage = if (manual) {
-                                    context.getString(R.string.update_check_failed, result.message)
-                                } else null,
-                            )
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    fun openUpdateDialog() {
-        if (_uiState.value.updateState.availableRelease != null) {
-            _uiState.update { it.copy(showUpdateDialog = true) }
-        }
-    }
-
-    fun dismissUpdateDialog() {
-        _uiState.update { it.copy(showUpdateDialog = false) }
-    }
-
-    fun downloadAndInstallUpdate(release: AppReleaseInfo) {
-        if (_uiState.value.updateState.isDownloading) return
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    updateState = it.updateState.copy(
-                        isDownloading = true,
-                        downloadedBytes = 0L,
-                        totalBytes = release.assetSizeBytes,
-                    )
-                )
-            }
-            val result = appUpdateChecker.downloadAndInstall(release) { downloaded, total ->
-                _uiState.update {
-                    it.copy(
-                        updateState = it.updateState.copy(
-                            downloadedBytes = downloaded,
-                            totalBytes = total,
-                        )
-                    )
-                }
-            }
-            result.onSuccess {
-                _uiState.update {
-                    it.copy(
-                        updateState = it.updateState.copy(isDownloading = false),
-                        showUpdateDialog = false,
-                    )
-                }
-            }.onFailure { err ->
-                _uiState.update {
-                    it.copy(
-                        updateState = it.updateState.copy(
-                            isDownloading = false,
-                            statusMessage = context.getString(
-                                R.string.update_download_failed,
-                                err.localizedMessage ?: "Error",
-                            ),
-                        )
-                    )
-                }
-            }
-        }
-    }
-
-    fun clearUpdateStatusMessage() {
-        _uiState.update { it.copy(updateState = it.updateState.copy(statusMessage = null)) }
     }
 
     fun clearAllHistory() {

@@ -159,6 +159,8 @@ class DefaultPackageScanner(private val context: Context) : PackageScanner {
         } else {
             // Container archive: XAPK, APKM, APKS, ZIP
             var tempBaseApk: File? = null
+            var tempBaseApkName: String? = null
+            var manifestBaseName: String? = null
             var iconBytes: ByteArray? = null
 
             try {
@@ -172,15 +174,29 @@ class DefaultPackageScanner(private val context: Context) : PackageScanner {
                             if (name.endsWith(".apk", ignoreCase = true)) {
                                 apkEntries.add(simpleName)
 
-                                val isBaseCandidate = simpleName.equals("base.apk", ignoreCase = true) ||
-                                        simpleName.contains("base", ignoreCase = true) ||
-                                        tempBaseApk == null
+                                val isExactManifestBase = manifestBaseName != null &&
+                                    simpleName.equals(manifestBaseName, ignoreCase = true)
+                                val isBaseName = simpleName.equals("base.apk", ignoreCase = true)
+                                val looksLikeSplit = simpleName.startsWith("config.", ignoreCase = true) ||
+                                    simpleName.startsWith("split_", ignoreCase = true) ||
+                                    simpleName.contains(".config.", ignoreCase = true)
+                                val currentLooksLikeSplit = tempBaseApkName?.let {
+                                    it.startsWith("config.", ignoreCase = true) ||
+                                        it.startsWith("split_", ignoreCase = true) ||
+                                        it.contains(".config.", ignoreCase = true)
+                                } ?: true
 
-                                if (isBaseCandidate && (tempBaseApk == null || simpleName.equals("base.apk", ignoreCase = true))) {
+                                val shouldReplace = tempBaseApk == null ||
+                                    isExactManifestBase ||
+                                    (isBaseName && tempBaseApkName?.equals(manifestBaseName, ignoreCase = true) != true) ||
+                                    (!looksLikeSplit && currentLooksLikeSplit)
+
+                                if (shouldReplace) {
                                     tempBaseApk?.delete()
                                     val f = File(context.cacheDir, "temp_cont_base_${System.currentTimeMillis()}.apk")
                                     FileOutputStream(f).use { output -> zis.copyTo(output) }
                                     tempBaseApk = f
+                                    tempBaseApkName = simpleName
                                 }
                             }
 
@@ -199,6 +215,8 @@ class DefaultPackageScanner(private val context: Context) : PackageScanner {
                                     if (json.has("name")) extractedAppName = json.optString("name")
                                     if (json.has("package_name")) extractedPackageName = json.optString("package_name")
                                     if (json.has("version_name")) extractedVersionName = json.optString("version_name")
+                                    manifestBaseName = app.pwhs.universalantisplit.engine.merger.SplitExtractionHelper
+                                        .parseBaseNameFromManifestJson(jsonStr)
                                 }
                             } else if (name.equals("info.json", ignoreCase = true)) {
                                 runCatching {

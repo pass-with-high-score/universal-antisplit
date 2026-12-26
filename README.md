@@ -2,7 +2,7 @@
   <img src="fastlane/metadata/android/en-US/images/icon.png" width="128" height="128">
   <h1>Universal Anti-Split</h1>
   <p><strong>Universal Anti-Split</strong> is a fast, modern Android tool that merges Split APKs
-  (XAPK, APKM, APKS, AAB) into a single, self-contained standalone APK.</p>
+  (XAPK, APKM, APKS) into a single, self-contained standalone APK.</p>
   <p>It cleans the binary manifest, merges resources, re-signs on device, and warns about
   Play Integrity / PairIP protection — built as a companion to
   <a href="https://github.com/pass-with-high-score/universal-installer">Universal Installer</a>.</p>
@@ -30,7 +30,7 @@
 
 ## Features
 
-* Merges Split APKs (XAPK, APKM, APKS, AAB) into one standalone APK
+* Merges Split APKs (XAPK, APKM, APKS) into one standalone APK
 * **Dual engine:** high-performance Rust NDK core + pure Kotlin JVM fallback
 * Cleans the binary `AndroidManifest.xml` and merges `resources.arsc` seamlessly
 * On-device signing with Google `apksig` (Signature Scheme v1 / v2 / v3)

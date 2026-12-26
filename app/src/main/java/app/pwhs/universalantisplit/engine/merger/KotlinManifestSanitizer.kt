@@ -1,66 +1,72 @@
 package app.pwhs.universalantisplit.engine.merger
 
-import java.nio.charset.StandardCharsets
+import com.reandroid.app.AndroidManifest
+import com.reandroid.arsc.chunk.xml.AndroidManifestBlock
+import timber.log.Timber
+import java.io.ByteArrayInputStream
 
 /**
- * Fallback Kotlin AXML Sanitizer that neutralizes split-related attributes
- * with byte-for-byte identical-length ASCII and UTF-16LE replacements.
+ * Sanitizes binary AndroidManifest.xml using ARSCLib so only split-related attributes
+ * and Play split <meta-data> elements are removed, without mutating package names,
+ * class names, or user-visible strings that happen to contain "split".
  */
 object KotlinManifestSanitizer {
 
-    private val REPLACEMENTS = listOf(
-        "com.android.vending.splits.required".toByteArray(StandardCharsets.US_ASCII) to "com.android.vending.splits.merged__".toByteArray(StandardCharsets.US_ASCII),
-        "com.android.vending.splits".toByteArray(StandardCharsets.US_ASCII) to "com.android.vending.merged".toByteArray(StandardCharsets.US_ASCII),
-        "requiredSplitTypes".toByteArray(StandardCharsets.US_ASCII) to "__req_SplitTypes__".toByteArray(StandardCharsets.US_ASCII),
-        "configForSplit".toByteArray(StandardCharsets.US_ASCII) to "__cfgForSplit_".toByteArray(StandardCharsets.US_ASCII),
-        "isFeatureSplit".toByteArray(StandardCharsets.US_ASCII) to "__isFeatSplit_".toByteArray(StandardCharsets.US_ASCII),
-        "isolatedSplits".toByteArray(StandardCharsets.US_ASCII) to "__isolated_spt".toByteArray(StandardCharsets.US_ASCII),
-        "splitTypes".toByteArray(StandardCharsets.US_ASCII) to "__sptTypes".toByteArray(StandardCharsets.US_ASCII),
-        "isSplitRequired".toByteArray(StandardCharsets.US_ASCII) to "__isSplitReq__".toByteArray(StandardCharsets.US_ASCII),
-        "split".toByteArray(StandardCharsets.US_ASCII) to "__spt".toByteArray(StandardCharsets.US_ASCII),
+    private val MANIFEST_SPLIT_ATTRS = listOf(
+        "isSplitRequired",
+        "isFeatureSplit",
+        "requiredSplitTypes",
+        "splitTypes",
+        "isolatedSplits",
+        "configForSplit",
+        "split",
+    )
+
+    private val APP_SPLIT_ATTRS = listOf(
+        "isSplitRequired",
+        "isFeatureSplit",
+        "requiredSplitTypes",
+        "splitTypes",
+        "isolatedSplits",
+        "configForSplit",
+    )
+
+    private val VENDING_SPLIT_METADATA = setOf(
+        "com.android.vending.splits.required",
+        "com.android.vending.splits",
     )
 
     fun sanitize(axmlData: ByteArray): ByteArray {
         if (axmlData.size < 8) return axmlData
-        val buffer = axmlData.copyOf()
+        return runCatching {
+            val manifest = AndroidManifestBlock()
+            manifest.readBytes(ByteArrayInputStream(axmlData))
 
-        for ((target, replacement) in REPLACEMENTS) {
-            replaceAll(buffer, target, replacement)
-            val utf16Target = toUtf16Le(target)
-            val utf16Replacement = toUtf16Le(replacement)
-            replaceAll(buffer, utf16Target, utf16Replacement)
-        }
-        return buffer
-    }
-
-    private fun replaceAll(buffer: ByteArray, target: ByteArray, replacement: ByteArray) {
-        if (target.isEmpty() || buffer.size < target.len()) return
-        var i = 0
-        while (i + target.size <= buffer.size) {
-            var match = true
-            for (j in target.indices) {
-                if (buffer[i + j] != target[j]) {
-                    match = false
-                    break
+            manifest.manifestElement?.let { root ->
+                for (attrName in MANIFEST_SPLIT_ATTRS) {
+                    root.searchAttributeByName(attrName)?.removeSelf()
                 }
             }
-            if (match) {
-                System.arraycopy(replacement, 0, buffer, i, replacement.size)
-                i += target.size
-            } else {
-                i++
+
+            manifest.applicationElement?.let { app ->
+                for (attrName in APP_SPLIT_ATTRS) {
+                    app.searchAttributeByName(attrName)?.removeSelf()
+                }
+                val toRemove = app.listElements("meta-data").filter { meta ->
+                    val name = meta.searchAttributeByResourceId(AndroidManifest.ID_name)
+                        ?.valueAsString
+                        ?: meta.searchAttributeByName(AndroidManifest.NAME_name)?.valueAsString
+                    name in VENDING_SPLIT_METADATA
+                }
+                for (meta in toRemove) {
+                    meta.removeSelf()
+                }
             }
-        }
-    }
 
-    private fun ByteArray.len(): Int = this.size
-
-    private fun toUtf16Le(bytes: ByteArray): ByteArray {
-        val out = ByteArray(bytes.size * 2)
-        for (i in bytes.indices) {
-            out[i * 2] = bytes[i]
-            out[i * 2 + 1] = 0x00
-        }
-        return out
+            manifest.refresh()
+            manifest.bytes
+        }.onFailure {
+            Timber.w(it, "ARSCLib manifest sanitization failed; returning original manifest bytes")
+        }.getOrDefault(axmlData)
     }
 }

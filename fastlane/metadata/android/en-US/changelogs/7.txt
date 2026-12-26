@@ -1,0 +1,7 @@
+Universal Anti-Split v1.1.4:
+• Fixed manifest sanitization so apps containing "split" in package/class/label names are never corrupted, and added isSplitRequired handling in Rust
+• Made the app 100% offline: removed INTERNET permission, automatic GitHub update checks, and in-app APK self-updater
+• Fixed XAPK base APK detection via manifest.json split_apks and APK manifest inspection regardless of ZIP order
+• Fixed Rust resources.arsc merging for split-only resource types (?1 placeholder type names)
+• Fixed duplicate merge installs pointing to the newly saved file
+• Switched default strings to English (moved Vietnamese to values-vi) and removed inaccurate AAB claims

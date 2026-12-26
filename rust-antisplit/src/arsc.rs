@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
-const RES_STRING_POOL_TYPE: u16 = 0x0001;
+use crate::string_pool::{merge_type_string_pool, RawStringPool};
+
 const RES_TABLE_TYPE: u16 = 0x0002;
 const RES_TABLE_PACKAGE_TYPE: u16 = 0x0200;
 const RES_TABLE_TYPE_TYPE: u16 = 0x0201;
@@ -29,173 +30,6 @@ fn read_u32(buf: &[u8], offset: usize) -> u32 {
 #[inline]
 fn write_u32(buf: &mut [u8], offset: usize, val: u32) {
     buf[offset..offset + 4].copy_from_slice(&val.to_le_bytes());
-}
-
-/// Raw representation of an Android StringPool, maintaining raw bytes
-/// to prevent panics or corruptions with CESU-8 / surrogate emoji encodings.
-#[derive(Clone, Debug, Default)]
-pub struct RawStringPool {
-    pub flags: u32,
-    pub strings: Vec<Vec<u8>>,
-    pub styles: Vec<Vec<u8>>,
-}
-
-impl RawStringPool {
-    pub fn parse(data: &[u8], offset: usize) -> Result<(Self, usize), String> {
-        if offset + 28 > data.len() {
-            return Err("StringPool offset out of bounds".to_string());
-        }
-        let chunk_size = read_u32(data, offset + 4) as usize;
-        if offset + chunk_size > data.len() {
-            return Err("StringPool chunk_size out of bounds".to_string());
-        }
-        let string_count = read_u32(data, offset + 8) as usize;
-        let style_count = read_u32(data, offset + 12) as usize;
-        let flags = read_u32(data, offset + 16);
-        let strings_start = read_u32(data, offset + 20) as usize;
-        let styles_start = read_u32(data, offset + 24) as usize;
-
-        let mut string_offsets = Vec::with_capacity(string_count);
-        for i in 0..string_count {
-            let pos = offset + 28 + i * 4;
-            if pos + 4 > data.len() {
-                return Err("StringPool string offset out of bounds".to_string());
-            }
-            string_offsets.push(read_u32(data, pos) as usize);
-        }
-
-        let mut style_offsets = Vec::with_capacity(style_count);
-        let style_offset_base = offset + 28 + string_count * 4;
-        for i in 0..style_count {
-            let pos = style_offset_base + i * 4;
-            if pos + 4 > data.len() {
-                return Err("StringPool style offset out of bounds".to_string());
-            }
-            style_offsets.push(read_u32(data, pos) as usize);
-        }
-
-        let strings_data_base = offset + strings_start;
-        let mut strings = Vec::with_capacity(string_count);
-        for i in 0..string_count {
-            let start = strings_data_base + string_offsets[i];
-            let end = if i + 1 < string_count {
-                strings_data_base + string_offsets[i + 1]
-            } else if style_count > 0 {
-                offset + styles_start
-            } else {
-                offset + chunk_size
-            };
-            if start > data.len() || end > data.len() || start > end {
-                return Err("StringPool string entry out of bounds".to_string());
-            }
-            strings.push(data[start..end].to_vec());
-        }
-
-        let mut styles = Vec::with_capacity(style_count);
-        if style_count > 0 && styles_start > 0 {
-            let styles_data_base = offset + styles_start;
-            for i in 0..style_count {
-                let start = styles_data_base + style_offsets[i];
-                let end = if i + 1 < style_count {
-                    styles_data_base + style_offsets[i + 1]
-                } else {
-                    offset + chunk_size
-                };
-                if start <= data.len() && end <= data.len() && start <= end {
-                    styles.push(data[start..end].to_vec());
-                }
-            }
-        }
-
-        Ok((
-            Self {
-                flags,
-                strings,
-                styles,
-            },
-            chunk_size,
-        ))
-    }
-
-    pub fn serialize(&self) -> Vec<u8> {
-        let string_count = self.strings.len();
-        let style_count = self.styles.len();
-        let header_size = 28;
-
-        let offsets_size = string_count * 4 + style_count * 4;
-        let strings_start = header_size + offsets_size;
-
-        let mut strings_buf = Vec::new();
-        let mut string_offsets = Vec::with_capacity(string_count);
-        for s in &self.strings {
-            string_offsets.push(strings_buf.len() as u32);
-            strings_buf.extend_from_slice(s);
-        }
-
-        while strings_buf.len() % 4 != 0 {
-            strings_buf.push(0x00);
-        }
-
-        let styles_start = if style_count > 0 {
-            strings_start + strings_buf.len()
-        } else {
-            0
-        };
-
-        let mut styles_buf = Vec::new();
-        let mut style_offsets = Vec::with_capacity(style_count);
-        for s in &self.styles {
-            style_offsets.push(styles_buf.len() as u32);
-            styles_buf.extend_from_slice(s);
-        }
-        while styles_buf.len() % 4 != 0 {
-            styles_buf.push(0x00);
-        }
-
-        let total_size = strings_start + strings_buf.len() + styles_buf.len();
-
-        let mut out = Vec::with_capacity(total_size);
-        out.extend_from_slice(&RES_STRING_POOL_TYPE.to_le_bytes());
-        out.extend_from_slice(&(header_size as u16).to_le_bytes());
-        out.extend_from_slice(&(total_size as u32).to_le_bytes());
-        out.extend_from_slice(&(string_count as u32).to_le_bytes());
-        out.extend_from_slice(&(style_count as u32).to_le_bytes());
-        out.extend_from_slice(&self.flags.to_le_bytes());
-        out.extend_from_slice(&(strings_start as u32).to_le_bytes());
-        out.extend_from_slice(&(styles_start as u32).to_le_bytes());
-
-        for off in string_offsets {
-            out.extend_from_slice(&off.to_le_bytes());
-        }
-        for off in style_offsets {
-            out.extend_from_slice(&off.to_le_bytes());
-        }
-        out.extend_from_slice(&strings_buf);
-        out.extend_from_slice(&styles_buf);
-
-        out
-    }
-
-    /// Merges an incoming string pool, returning mapping of incoming_idx -> new_idx.
-    pub fn merge(&mut self, incoming: &RawStringPool) -> HashMap<u32, u32> {
-        let mut index_map = HashMap::with_capacity(incoming.strings.len());
-        let mut existing_map: HashMap<Vec<u8>, u32> = HashMap::with_capacity(self.strings.len());
-        for (i, s) in self.strings.iter().enumerate() {
-            existing_map.entry(s.clone()).or_insert(i as u32);
-        }
-
-        for (incoming_idx, s) in incoming.strings.iter().enumerate() {
-            if let Some(&exist_idx) = existing_map.get(s) {
-                index_map.insert(incoming_idx as u32, exist_idx);
-            } else {
-                let new_idx = self.strings.len() as u32;
-                self.strings.push(s.clone());
-                existing_map.insert(s.clone(), new_idx);
-                index_map.insert(incoming_idx as u32, new_idx);
-            }
-        }
-        index_map
-    }
 }
 
 fn remap_type_chunk(
@@ -315,7 +149,7 @@ fn merge_single_arsc(base_data: &[u8], split_data: &[u8]) -> Result<Vec<u8>, Str
     let global_str_map = base_sp.merge(&split_sp);
     let serialized_sp = base_sp.serialize();
 
-    // 2. Parse split packages: pkg_id -> (key_pool, inner_chunks)
+    // 2. Parse split packages: pkg_id -> (type_pool, key_pool, inner_chunks)
     let mut split_pkgs = HashMap::new();
     let mut split_pkg_offset = 12 + split_sp_size;
     while split_pkg_offset + 8 <= split_data.len() {
@@ -327,7 +161,12 @@ fn merge_single_arsc(base_data: &[u8], split_data: &[u8]) -> Result<Vec<u8>, Str
         if chunk_type == RES_TABLE_PACKAGE_TYPE && chunk_size >= 288 {
             let pkg_id = read_u32(split_data, split_pkg_offset + 8);
             let pkg_hdr_size = read_u16(split_data, split_pkg_offset + 2) as usize;
+            let type_str_off = read_u32(split_data, split_pkg_offset + 268) as usize;
             let key_str_off = read_u32(split_data, split_pkg_offset + 276) as usize;
+
+            let split_type_pool = RawStringPool::parse(split_data, split_pkg_offset + type_str_off)
+                .ok()
+                .map(|(p, _)| p);
 
             if let Ok((split_key_pool, _)) =
                 RawStringPool::parse(split_data, split_pkg_offset + key_str_off)
@@ -349,7 +188,7 @@ fn merge_single_arsc(base_data: &[u8], split_data: &[u8]) -> Result<Vec<u8>, Str
                     }
                     inner += inner_size;
                 }
-                split_pkgs.insert(pkg_id, (split_key_pool, inner_chunks));
+                split_pkgs.insert(pkg_id, (split_type_pool, split_key_pool, inner_chunks));
             }
         }
         split_pkg_offset += chunk_size;
@@ -370,13 +209,16 @@ fn merge_single_arsc(base_data: &[u8], split_data: &[u8]) -> Result<Vec<u8>, Str
             let type_str_off = read_u32(base_data, base_pkg_offset + 268) as usize;
             let key_str_off = read_u32(base_data, base_pkg_offset + 276) as usize;
 
-            let (type_pool, _) =
+            let (mut type_pool, _) =
                 RawStringPool::parse(base_data, base_pkg_offset + type_str_off)?;
             let (mut key_pool, _) =
                 RawStringPool::parse(base_data, base_pkg_offset + key_str_off)?;
 
             let mut additional_chunks = Vec::new();
-            if let Some((split_keys, split_chunks)) = split_pkgs.get(&pkg_id) {
+            if let Some((split_types, split_keys, split_chunks)) = split_pkgs.get(&pkg_id) {
+                if let Some(st_pool) = split_types {
+                    merge_type_string_pool(&mut type_pool, st_pool);
+                }
                 let key_map = key_pool.merge(split_keys);
                 for (c_type, mut c_data) in split_chunks.clone() {
                     if c_type == RES_TABLE_TYPE_TYPE {
@@ -418,6 +260,7 @@ fn merge_single_arsc(base_data: &[u8], split_data: &[u8]) -> Result<Vec<u8>, Str
             let mut pkg_hdr = base_data[base_pkg_offset..base_pkg_offset + 288].to_vec();
             write_u32(&mut pkg_hdr, 4, total_pkg_size);
             write_u32(&mut pkg_hdr, 268, new_type_str_off as u32);
+            write_u32(&mut pkg_hdr, 272, type_pool.strings.len() as u32);
             write_u32(&mut pkg_hdr, 276, new_key_str_off as u32);
             write_u32(&mut pkg_hdr, 280, key_pool.strings.len() as u32);
 

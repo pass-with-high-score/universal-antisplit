@@ -62,7 +62,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pwhs.universalantisplit.R
-import app.pwhs.universalantisplit.ui.settings.components.AppUpdateDialog
+import android.content.Intent
+import android.net.Uri
+import app.pwhs.universalantisplit.engine.updater.AppUpdateChecker
 import app.pwhs.universalantisplit.ui.settings.components.SettingsCardGroup
 import app.pwhs.universalantisplit.ui.settings.components.SettingsNavRow
 import app.pwhs.universalantisplit.ui.settings.components.matchesSettingsQuery
@@ -96,13 +98,6 @@ fun SettingsScreen(
         if (searchActive) {
             delay(100)
             runCatching { searchFocusRequester.requestFocus() }
-        }
-    }
-
-    LaunchedEffect(state.updateState.statusMessage) {
-        state.updateState.statusMessage?.let { msg ->
-            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-            viewModel.clearUpdateStatusMessage()
         }
     }
 
@@ -198,11 +193,7 @@ fun SettingsScreen(
             val signingTitle = stringResource(R.string.settings_hub_signing_title)
             val signingSub = stringResource(R.string.settings_hub_signing_sub)
             val updateTitle = stringResource(R.string.settings_check_update_title)
-            val updateSub = if (state.updateState.isChecking) {
-                stringResource(R.string.update_checking)
-            } else {
-                stringResource(R.string.settings_check_update_sub)
-            }
+            val updateSub = stringResource(R.string.settings_check_update_sub)
             val onboardingTitle = stringResource(R.string.settings_replay_onboarding_title)
             val onboardingSub = stringResource(R.string.settings_replay_onboarding_sub)
             val aboutTitle = stringResource(R.string.settings_section_about)
@@ -228,58 +219,6 @@ fun SettingsScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                // ── Update Available Banner ──
-                val availableRelease = state.updateState.availableRelease
-                if (availableRelease != null && q.isBlank()) {
-                    item(key = "update_banner") {
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.SystemUpdate,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(24.dp),
-                                )
-                                Spacer(Modifier.width(14.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.update_available_title),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    )
-                                    Text(
-                                        text = stringResource(
-                                            R.string.update_version_transition,
-                                            state.appVersion,
-                                            availableRelease.versionName,
-                                        ),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-                                    )
-                                }
-                                Spacer(Modifier.width(8.dp))
-                                Button(
-                                    onClick = viewModel::openUpdateDialog,
-                                    shape = CircleShape,
-                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                ) {
-                                    Text(stringResource(R.string.update_banner_action))
-                                }
-                            }
-                        }
-                    }
-                }
-
                 // ── 1. Interface & Personalization ──
                 if (showAppearance || showLanguage) {
                     item(key = "hub_interface") {
@@ -354,15 +293,13 @@ fun SettingsScreen(
                                             title = updateTitle,
                                             subtitle = updateSub,
                                             icon = Icons.Rounded.SystemUpdate,
-                                            trailing = if (state.updateState.isChecking) {
-                                                {
-                                                    CircularProgressIndicator(
-                                                        modifier = Modifier.size(18.dp),
-                                                        strokeWidth = 2.dp,
+                                            onClick = {
+                                                runCatching {
+                                                    context.startActivity(
+                                                        Intent(Intent.ACTION_VIEW, Uri.parse(AppUpdateChecker.RELEASES_URL))
                                                     )
                                                 }
-                                            } else null,
-                                            onClick = { viewModel.checkForUpdates(manual = true) },
+                                            },
                                         )
                                     }
                                 }
@@ -423,13 +360,5 @@ fun SettingsScreen(
                 }
             }
         }
-    }
-
-    if (state.updateState.availableRelease != null && state.showUpdateDialog) {
-        AppUpdateDialog(
-            state = state.updateState,
-            onStartDownload = viewModel::downloadAndInstallUpdate,
-            onDismiss = viewModel::dismissUpdateDialog,
-        )
     }
 }

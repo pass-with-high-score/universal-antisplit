@@ -61,7 +61,7 @@ import app.pwhs.universalantisplit.ui.settings.components.AboutRowDivider
 import app.pwhs.universalantisplit.ui.settings.components.AboutRowImage
 import app.pwhs.universalantisplit.ui.settings.components.AboutRowPainter
 import app.pwhs.universalantisplit.ui.settings.components.AboutSectionLabel
-import app.pwhs.universalantisplit.ui.settings.components.AppUpdateDialog
+import app.pwhs.universalantisplit.engine.updater.AppUpdateChecker
 import app.pwhs.universalantisplit.ui.settings.components.openExternalUrl
 import coil.compose.AsyncImage
 import org.koin.androidx.compose.koinViewModel
@@ -89,13 +89,6 @@ fun AboutScreen(
             info?.versionCode?.toString() ?: "2"
         }
         "v$name ($code)"
-    }
-
-    LaunchedEffect(state.updateState.statusMessage) {
-        state.updateState.statusMessage?.let { msg ->
-            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-            viewModel.clearUpdateStatusMessage()
-        }
     }
 
     Scaffold(
@@ -171,15 +164,9 @@ fun AboutScreen(
                 AboutRow(
                     icon = Icons.Rounded.SystemUpdate,
                     title = stringResource(R.string.settings_check_update_title),
-                    subtitle = if (state.updateState.isChecking) {
-                        stringResource(R.string.update_checking)
-                    } else {
-                        stringResource(R.string.settings_check_update_sub)
-                    },
-                    trailing = if (state.updateState.isChecking) {
-                        { CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp) }
-                    } else null,
-                    onClick = { viewModel.checkForUpdates(manual = true) },
+                    subtitle = stringResource(R.string.settings_check_update_sub),
+                    showExternalIcon = true,
+                    onClick = { openExternalUrl(context, AppUpdateChecker.RELEASES_URL) },
                 )
             }
             item { AboutRowDivider() }
@@ -304,13 +291,5 @@ fun AboutScreen(
 
     if (showDeviceInfoDialog) {
         AboutDeviceInfoDialog(onDismiss = { showDeviceInfoDialog = false })
-    }
-
-    if (state.updateState.availableRelease != null && state.showUpdateDialog) {
-        AppUpdateDialog(
-            state = state.updateState,
-            onStartDownload = viewModel::downloadAndInstallUpdate,
-            onDismiss = viewModel::dismissUpdateDialog,
-        )
     }
 }

@@ -67,9 +67,27 @@ class ApkOutputManager(private val context: Context) {
                     resolver.openOutputStream(publicUri)?.use { out ->
                         FileInputStream(sourceApkFile).use { input -> input.copyTo(out) }
                     }
-                    publicPath = "/sdcard/${Environment.DIRECTORY_DOWNLOADS}/UniversalAntiSplit/$fileName"
+                    // MediaStore may deduplicate the file name (e.g. "app_merged (1).apk")
+                    val actualFileName = resolver.query(
+                        publicUri,
+                        arrayOf(MediaStore.MediaColumns.DISPLAY_NAME),
+                        null,
+                        null,
+                        null
+                    )?.use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getString(0) else null
+                    }?.takeIf { it.isNotBlank() } ?: fileName
+
+                    val finalLocalFile = if (actualFileName != fileName) {
+                        val renamed = File(localDir, actualFileName)
+                        if (renamed.exists()) renamed.delete()
+                        if (localFile.renameTo(renamed)) renamed else localFile
+                    } else {
+                        localFile
+                    }
+                    publicPath = "/sdcard/${Environment.DIRECTORY_DOWNLOADS}/UniversalAntiSplit/$actualFileName"
                     Timber.i("Saved to public MediaStore downloads: $publicPath")
-                    return@withContext OutputDestination(localFile, publicUri, publicPath)
+                    return@withContext OutputDestination(finalLocalFile, publicUri, publicPath)
                 }
             } else {
                 @Suppress("DEPRECATION")
@@ -122,7 +140,7 @@ class ApkOutputManager(private val context: Context) {
                 arrayOf(MediaStore.Downloads._ID),
                 "${MediaStore.Downloads.DISPLAY_NAME}=?",
                 arrayOf(name),
-                null
+                "${MediaStore.Downloads._ID} DESC"
             )?.use { cursor ->
                 if (cursor.moveToFirst()) {
                     return ContentUris.withAppendedId(collection, cursor.getLong(0))
