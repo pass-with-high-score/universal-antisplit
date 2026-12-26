@@ -368,6 +368,7 @@
 
     <string name="about_website_title">Official Website</string>
     <string name="about_website_url" translatable="false">antisplit.pwhs.app</string>
+    <string name="about_telegram_link" translatable="false">https://t.me/blockads_android</string>
     <string name="about_privacy_title">Privacy Policy</string>
     <string name="about_privacy_subtitle">Commitment to protecting user data and privacy</string>
     <string name="about_terms_title">Terms of Service</string>

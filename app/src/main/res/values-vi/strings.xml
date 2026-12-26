@@ -407,7 +407,6 @@
     <string name="about_telegram_handle">@blockads_android</string>
     <string name="about_telegram_desc">Tham gia cộng đồng Telegram để trao đổi, cập nhật tin tức và nhận hỗ trợ từ nhà phát triển.</string>
     <string name="about_telegram_tag">Cộng đồng chính thức</string>
-    <string name="about_telegram_link" translatable="false">https://t.me/blockads_android</string>
     <string name="about_telegram_chat_title">Nhóm thảo luận Telegram</string>
     <string name="about_telegram_chat_desc">Trò chuyện, báo lỗi và trao đổi trực tiếp với cộng đồng (@blockads_android_chat)</string>
 
@@ -432,7 +431,6 @@
     <string name="about_copied">Đã sao chép vào bộ nhớ tạm</string>
 
     <string name="about_website_title">Trang web chính thức</string>
-    <string name="about_website_url" translatable="false">antisplit.pwhs.app</string>
     <string name="about_privacy_title">Chính sách quyền riêng tư</string>
     <string name="about_privacy_subtitle">Cam kết bảo vệ dữ liệu và quyền riêng tư</string>
     <string name="about_terms_title">Điều khoản dịch vụ</string>
