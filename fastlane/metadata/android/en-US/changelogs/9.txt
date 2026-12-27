@@ -1,0 +1,3 @@
+Universal Anti-Split v1.2.1:
+• Reject unsupported external files (.jpg, .pdf, etc.) immediately before scanning, verifying extension, ZIP header, and valid APK/AAB contents
+• Automatically refresh the Installed Apps list whenever the picker opens and add a manual Refresh button so newly installed apps appear without restarting

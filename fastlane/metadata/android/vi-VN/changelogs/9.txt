@@ -1,0 +1,3 @@
+Universal Anti-Split v1.2.1:
+• Kiểm tra định dạng, header ZIP và nội dung APK/AAB hợp lệ trước khi quét tệp ngoài, từ chối ngay các tệp không được hỗ trợ
+• Tự động làm mới danh sách Ứng dụng đã cài mỗi khi mở và thêm nút Làm mới để thấy app mới cài mà không cần khởi động lại
