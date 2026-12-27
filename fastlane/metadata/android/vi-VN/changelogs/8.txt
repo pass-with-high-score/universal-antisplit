@@ -1,0 +1,6 @@
+Universal Anti-Split v1.2.0:
+• Chuyển đổi ngoại tuyến .aab sang APK độc lập, hỗ trợ đầy đủ icon thích ứng và tài nguyên
+• Quản lý nhiều Keystore: tạo khóa RSA 2048/4096 trên máy và đổi khóa ký trước khi gộp
+• Xem chứng chỉ tức thì (< 5 ms với APK lớn) kèm tóm tắt trên hộp thoại hoàn tất
+• Hiển thị tiến trình phân tích tệp trực tiếp trên giao diện khi chọn split/.aab
+• Tinh chỉnh nền Light Mode và hộp thoại/sheet trắng sạch hơn

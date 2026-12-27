@@ -1,0 +1,6 @@
+Universal Anti-Split v1.2.0:
+• Offline Android App Bundle (.aab) to standalone APK conversion with full adaptive icon and resource support
+• Multi-keystore management: create RSA 2048/4096 keystores on-device and switch signing keys before merging
+• Instant certificate reader (< 5 ms even on 500 MB+ APKs) with signed cert summary on the completion dialog
+• In-UI file analysis progress card when loading split bundles or .aab files
+• Cleaner Light Mode surfaces and neutral white dialogs/sheets
