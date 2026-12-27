@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Universal Anti-Split</string>
     <string name="app_subtitle">Split APK Merger &amp; Binary Patching</string>
-    <string name="app_description">Công cụ gộp Split APK (XAPK, APKM, APKS) thành tệp APK độc lập, thiết kế đồng bộ cùng Universal Installer.</string>
+    <string name="app_description">Công cụ gộp Split APK (XAPK, APKM, APKS, AAB) thành tệp APK độc lập, thiết kế đồng bộ cùng Universal Installer.</string>
     <string name="app_version_info">Phiên bản 1.0 (Build 1) • Rust NDK Core</string>
 
     <!-- Main Screen -->

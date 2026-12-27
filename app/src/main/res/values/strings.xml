@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Universal Anti-Split</string>
     <string name="app_subtitle">Split APK Merger &amp; Binary Patching</string>
-    <string name="app_description">Merges Split APKs (XAPK, APKM, APKS) into a standalone APK file, designed to work seamlessly with Universal Installer.</string>
+    <string name="app_description">Merges Split APKs (XAPK, APKM, APKS, AAB) into a standalone APK file, designed to work seamlessly with Universal Installer.</string>
     <string name="app_version_info">Version 1.0 (Build 1) • Rust NDK Core</string>
     <string name="status_analyzing_structure">Analyzing Split APK structure (%1$d files)...</string>
     <string name="status_cleaning_manifest">Cleaning up binary AndroidManifest.xml...</string>

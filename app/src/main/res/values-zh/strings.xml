@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Universal Anti-Split</string>
     <string name="app_subtitle">Split APK 合并与二进制修补</string>
-    <string name="app_description">将 Split APK（XAPK、APKM、APKS）合并为独立 APK 文件的工具，与 Universal Installer 协同设计。</string>
+    <string name="app_description">将 Split APK（XAPK、APKM、APKS、AAB）合并为独立 APK 文件的工具，与 Universal Installer 协同设计。</string>
     <string name="app_version_info">版本 1.0（Build 1）• Rust NDK Core</string>
     <string name="status_analyzing_structure">正在分析 Split APK 结构（%1$d 个文件）...</string>
     <string name="status_cleaning_manifest">正在清理二进制 AndroidManifest.xml...</string>

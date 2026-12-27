@@ -23,6 +23,7 @@ val appModule = module {
     single<app.pwhs.universalantisplit.data.scanner.PackageScanner> { app.pwhs.universalantisplit.data.scanner.DefaultPackageScanner(get()) }
     single { app.pwhs.universalantisplit.engine.signer.ApkSignerManager(get()) }
     single { app.pwhs.universalantisplit.engine.merger.ApkMerger(get(), get()) }
+    single { app.pwhs.universalantisplit.engine.aab.AabToApkConverter(get(), get()) }
     single { app.pwhs.universalantisplit.engine.merger.ApkOutputManager(get()) }
     single { app.pwhs.universalantisplit.engine.merger.SplitExtractionHelper(get()) }
     single { app.pwhs.universalantisplit.engine.ApkFileInfoReader(get()) }

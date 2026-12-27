@@ -11,6 +11,8 @@ import android.provider.OpenableColumns
 import androidx.core.graphics.drawable.toBitmap
 import app.pwhs.universalantisplit.domain.InstalledAppInfo
 import app.pwhs.universalantisplit.domain.SplitPackageInfo
+import app.pwhs.universalantisplit.engine.aab.AabToApkConverter
+import app.pwhs.universalantisplit.engine.aab.AabXmlConverter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -135,8 +137,18 @@ class DefaultPackageScanner(private val context: Context) : PackageScanner {
 
         val lowerName = displayName.lowercase()
         val isSingleApk = lowerName.endsWith(".apk")
+        val isAab = lowerName.endsWith(".aab")
 
-        if (isSingleApk) {
+        if (isAab) {
+            inspectAabArchive(uri)?.let { aabMeta ->
+                extractedAppName = aabMeta.appName
+                extractedPackageName = aabMeta.packageName
+                extractedVersionName = aabMeta.versionName
+                iconBitmap = aabMeta.iconBitmap
+                hasPairIp = aabMeta.hasPairIp
+                apkEntries.addAll(aabMeta.components)
+            }
+        } else if (isSingleApk) {
             val tempApk = File(context.cacheDir, "temp_inspect_${System.currentTimeMillis()}.apk")
             try {
                 context.contentResolver.openInputStream(uri)?.use { input ->
@@ -270,6 +282,78 @@ class DefaultPackageScanner(private val context: Context) : PackageScanner {
             isPairIpDetected = hasPairIp,
             sourceUri = uri,
             iconBitmap = iconBitmap
+        )
+    }
+
+    private data class AabScanResult(
+        val appName: String?,
+        val packageName: String?,
+        val versionName: String?,
+        val iconBitmap: Bitmap?,
+        val hasPairIp: Boolean,
+        val components: List<String>,
+    )
+
+    private fun inspectAabArchive(uri: Uri): AabScanResult? {
+        var manifestInfo: app.pwhs.universalantisplit.engine.aab.AabManifestInfo? = null
+        var hasPairIp = false
+        var iconBytes: ByteArray? = null
+        val abis = linkedSetOf<String>()
+        val extraModules = linkedSetOf<String>()
+
+        runCatching {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                ZipInputStream(stream).use { zis ->
+                    var entry = zis.nextEntry
+                    while (entry != null) {
+                        val name = entry.name
+                        if (!entry.isDirectory) {
+                            if (name.contains("pairip", ignoreCase = true)) {
+                                hasPairIp = true
+                            }
+                            if (name == "base/manifest/AndroidManifest.xml") {
+                                runCatching {
+                                    manifestInfo = AabXmlConverter.extractManifestInfo(zis.readBytes())
+                                }
+                            } else if (name.startsWith("base/lib/")) {
+                                val abi = name.removePrefix("base/lib/").substringBefore("/")
+                                if (abi.isNotBlank()) abis.add(abi)
+                            } else if (name.endsWith("/manifest/AndroidManifest.xml") && !name.startsWith("base/")) {
+                                val mod = name.substringBefore("/")
+                                if (mod.isNotBlank() && mod != "BUNDLE-METADATA" && mod != "META-INF") {
+                                    extraModules.add(mod)
+                                }
+                            } else if (
+                                iconBytes == null &&
+                                name.startsWith("base/res/mipmap") &&
+                                (name.endsWith("ic_launcher.png", ignoreCase = true) ||
+                                    name.endsWith("ic_launcher.webp", ignoreCase = true))
+                            ) {
+                                runCatching { iconBytes = zis.readBytes() }
+                            }
+                        }
+                        zis.closeEntry()
+                        entry = zis.nextEntry
+                    }
+                }
+            }
+        }
+
+        val bitmap = iconBytes?.let { bytes ->
+            runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull()
+        }
+        val components = buildList {
+            add(AabToApkConverter.BASE_COMPONENT)
+            extraModules.sorted().forEach { add("${AabToApkConverter.MODULE_PREFIX}$it") }
+            abis.sorted().forEach { add("${AabToApkConverter.ABI_PREFIX}$it") }
+        }
+        return AabScanResult(
+            appName = manifestInfo?.label,
+            packageName = manifestInfo?.packageName,
+            versionName = manifestInfo?.versionName,
+            iconBitmap = bitmap,
+            hasPairIp = hasPairIp,
+            components = components,
         )
     }
 

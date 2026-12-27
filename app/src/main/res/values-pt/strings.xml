@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Universal Anti-Split</string>
     <string name="app_subtitle">Fusão de Split APK e Correção Binária</string>
-    <string name="app_description">Ferramenta para fundir Split APK (XAPK, APKM, APKS) num ficheiro APK independente, concebida em harmonia com o Universal Installer.</string>
+    <string name="app_description">Ferramenta para fundir Split APK (XAPK, APKM, APKS, AAB) num ficheiro APK independente, concebida em harmonia com o Universal Installer.</string>
     <string name="app_version_info">Versão 1.0 (Build 1) • Rust NDK Core</string>
     <string name="status_analyzing_structure">A analisar a estrutura do Split APK (%1$d ficheiros)...</string>
     <string name="status_cleaning_manifest">A limpar o AndroidManifest.xml binário...</string>

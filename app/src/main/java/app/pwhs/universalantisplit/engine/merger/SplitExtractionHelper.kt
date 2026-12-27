@@ -17,6 +17,7 @@ data class ExtractedSplits(
     val baseApk: File,
     val splitApks: List<File>,
     val stagingDir: File? = null,
+    val isAab: Boolean = false,
 )
 
 class SplitExtractionHelper(private val context: Context) {
@@ -42,15 +43,38 @@ class SplitExtractionHelper(private val context: Context) {
             )
         }
 
-        // External container archive (XAPK, APKM, APKS, ZIP)
+        // External container archive (XAPK, APKM, APKS, AAB, ZIP)
         requireNotNull(externalSourceUri) { "External source URI is null" }
         val stagingDir = File(context.cacheDir, "staging_${System.currentTimeMillis()}")
         stagingDir.mkdirs()
 
+        // Stage the archive first to detect whether it is an Android App Bundle (.aab)
+        val stagedArchive = File(stagingDir, "source_archive.zip")
+        context.contentResolver.openInputStream(externalSourceUri)?.use { input ->
+            FileOutputStream(stagedArchive).use { out -> input.copyTo(out) }
+        } ?: error("Cannot open external source URI")
+
+        val isAabArchive = runCatching {
+            ZipFile(stagedArchive).use { zip ->
+                zip.getEntry("BundleConfig.pb") != null ||
+                    zip.getEntry("base/manifest/AndroidManifest.xml") != null
+            }
+        }.getOrDefault(false)
+
+        if (isAabArchive) {
+            Timber.i("Detected Android App Bundle (.aab): ${stagedArchive.length()} bytes")
+            return@withContext ExtractedSplits(
+                baseApk = stagedArchive,
+                splitApks = emptyList(),
+                stagingDir = stagingDir,
+                isAab = true,
+            )
+        }
+
         val extractedApks = mutableListOf<File>()
         var manifestJsonStr: String? = null
 
-        context.contentResolver.openInputStream(externalSourceUri)?.use { stream ->
+        stagedArchive.inputStream().use { stream ->
             ZipInputStream(stream).use { zis ->
                 var entry = zis.nextEntry
                 while (entry != null) {
@@ -70,6 +94,7 @@ class SplitExtractionHelper(private val context: Context) {
                 }
             }
         }
+        stagedArchive.delete()
 
         val baseApkFile = detectBaseApk(extractedApks, manifestJsonStr)
             ?: error("Could not find a valid base.apk inside the archive container")

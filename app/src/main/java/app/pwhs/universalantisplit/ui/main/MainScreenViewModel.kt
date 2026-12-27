@@ -186,7 +186,7 @@ class MainScreenViewModel(
     }
 
     fun onToggleSplitItem(item: String) {
-        if (item.startsWith("base.apk") || item.equals("base.apk", ignoreCase = true)) {
+        if (isLockedBaseComponent(item)) {
             return
         }
         _uiState.update { current ->
@@ -204,11 +204,15 @@ class MainScreenViewModel(
             val updated = if (select) {
                 current.splitItems.toSet()
             } else {
-                current.splitItems.filter { it.startsWith("base.apk") || it.equals("base.apk", ignoreCase = true) }.toSet()
+                current.splitItems.filter { isLockedBaseComponent(it) }.toSet()
             }
             current.copy(selectedSplitItems = updated)
         }
     }
+
+    private fun isLockedBaseComponent(item: String): Boolean =
+        item.startsWith("base.apk", ignoreCase = true) ||
+            item.equals(app.pwhs.universalantisplit.engine.aab.AabToApkConverter.BASE_COMPONENT, ignoreCase = true)
 
     fun onToggleAutoSign(autoSign: Boolean) {
         _uiState.update { it.copy(autoSignMergedApk = autoSign) }

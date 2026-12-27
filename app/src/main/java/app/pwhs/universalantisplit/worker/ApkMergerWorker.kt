@@ -16,6 +16,7 @@ import app.pwhs.universalantisplit.data.local.db.entity.ConversionHistory
 import app.pwhs.universalantisplit.data.repository.HistoryRepository
 import app.pwhs.universalantisplit.domain.CompressionMode
 import kotlinx.coroutines.flow.first
+import app.pwhs.universalantisplit.engine.aab.AabToApkConverter
 import app.pwhs.universalantisplit.engine.merger.ApkMerger
 import app.pwhs.universalantisplit.engine.merger.ApkOutputManager
 import app.pwhs.universalantisplit.engine.merger.ExtractedSplits
@@ -32,6 +33,7 @@ class ApkMergerWorker(
 ) : CoroutineWorker(appContext, params), KoinComponent {
 
     private val apkMerger: ApkMerger by inject()
+    private val aabToApkConverter: AabToApkConverter by inject()
     private val splitExtractionHelper: SplitExtractionHelper by inject()
     private val apkOutputManager: ApkOutputManager by inject()
     private val historyRepository: HistoryRepository by inject()
@@ -97,30 +99,43 @@ class ApkMergerWorker(
             val align16Kb = prefs[PreferenceKeys.ALIGN_16KB] ?: true
             val compressionMode = CompressionMode.fromName(prefs[PreferenceKeys.COMPRESSION_MODE])
 
-            // 2. Perform merge
-            val mergeResult = apkMerger.merge(
-                baseApkFile = extracted.baseApk,
-                splitFiles = extracted.splitApks,
-                outputApkFile = tempMergedFile,
-                options = MergeOptions(
-                    autoSign = autoSign,
-                    bypassSignature = bypassSignature,
-                    align16Kb = align16Kb,
-                    compressionMode = compressionMode,
-                ),
-                onProgress = { progress, statusResId, count ->
-                    val text = if (count > 0) applicationContext.getString(statusResId, count) else applicationContext.getString(statusResId)
-                    val progressPercent = (progress * 100).toInt()
-                    kotlinx.coroutines.runBlocking {
-                        setProgress(workDataOf(KEY_PROGRESS to progress, KEY_STATUS_TEXT to text))
-                        try {
-                            setForeground(createForegroundInfo(appName, progressPercent, text))
-                        } catch (e: Exception) {
-                            Timber.w(e, "Failed to update foreground notification")
-                        }
+            val mergeOptions = MergeOptions(
+                autoSign = autoSign,
+                bypassSignature = bypassSignature,
+                align16Kb = align16Kb,
+                compressionMode = compressionMode,
+            )
+            val progressCallback: (Float, Int, Int) -> Unit = { progress, statusResId, count ->
+                val text = if (count > 0) applicationContext.getString(statusResId, count) else applicationContext.getString(statusResId)
+                val progressPercent = (progress * 100).toInt()
+                kotlinx.coroutines.runBlocking {
+                    setProgress(workDataOf(KEY_PROGRESS to progress, KEY_STATUS_TEXT to text))
+                    try {
+                        setForeground(createForegroundInfo(appName, progressPercent, text))
+                    } catch (e: Exception) {
+                        Timber.w(e, "Failed to update foreground notification")
                     }
                 }
-            )
+            }
+
+            // 2. Perform merge or AAB -> APK conversion
+            val mergeResult = if (extracted.isAab) {
+                aabToApkConverter.convert(
+                    aabFile = extracted.baseApk,
+                    outputApkFile = tempMergedFile,
+                    selectedComponents = selectedSplitNames,
+                    options = mergeOptions,
+                    onProgress = progressCallback,
+                )
+            } else {
+                apkMerger.merge(
+                    baseApkFile = extracted.baseApk,
+                    splitFiles = extracted.splitApks,
+                    outputApkFile = tempMergedFile,
+                    options = mergeOptions,
+                    onProgress = progressCallback,
+                )
+            }
 
             // 3. Clean up staging directory
             splitExtractionHelper.cleanup(extracted)

@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Universal Anti-Split</string>
     <string name="app_subtitle">Объединение Split APK и бинарный патчинг</string>
-    <string name="app_description">Инструмент для объединения Split APK (XAPK, APKM, APKS) в автономный файл APK, оформленный в едином стиле с Universal Installer.</string>
+    <string name="app_description">Инструмент для объединения Split APK (XAPK, APKM, APKS, AAB) в автономный файл APK, оформленный в едином стиле с Universal Installer.</string>
     <string name="app_version_info">Версия 1.0 (Build 1) • Rust NDK Core</string>
     <string name="status_analyzing_structure">Анализ структуры Split APK (%1$d файлов)...</string>
     <string name="status_cleaning_manifest">Очистка бинарного AndroidManifest.xml...</string>

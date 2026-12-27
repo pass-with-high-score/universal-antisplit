@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Universal Anti-Split</string>
     <string name="app_subtitle">Split APK 병합 및 바이너리 패치</string>
-    <string name="app_description">Split APK(XAPK, APKM, APKS)를 독립 실행형 APK 파일로 병합하는 도구로, Universal Installer와 함께 사용하도록 설계되었습니다.</string>
+    <string name="app_description">Split APK(XAPK, APKM, APKS, AAB)를 독립 실행형 APK 파일로 병합하는 도구로, Universal Installer와 함께 사용하도록 설계되었습니다.</string>
     <string name="app_version_info">버전 1.0 (빌드 1) • Rust NDK Core</string>
     <string name="status_analyzing_structure">Split APK 구조 분석 중 (%1$d개 파일)...</string>
     <string name="status_cleaning_manifest">바이너리 AndroidManifest.xml 정리 중...</string>
