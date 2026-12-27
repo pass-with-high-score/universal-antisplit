@@ -50,6 +50,7 @@ class MainScreenViewModel(
     private val workManager: WorkManager,
     private val appCacheManager: AppCacheManager,
     private val apkInstaller: app.pwhs.universalantisplit.engine.ApkInstaller,
+    private val apkSignerManager: app.pwhs.universalantisplit.engine.signer.ApkSignerManager,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MainUiState())
@@ -61,11 +62,57 @@ class MainScreenViewModel(
     private var currentInstalledApp: InstalledAppInfo? = null
     private var currentExternalPackage: SplitPackageInfo? = null
 
+    private val singleMergeHandler = SingleMergeHandler(
+        context = context,
+        workManager = workManager,
+        scope = viewModelScope,
+        uiStateFlow = _uiState,
+        sendEvent = { _events.send(it) }
+    )
+
     init {
         loadInstalledApps()
         observeMergeWorker()
         observeSettings()
         refreshCacheSize()
+        refreshKeystores()
+    }
+
+    fun refreshKeystores() {
+        viewModelScope.launch {
+            val list = runCatching { apkSignerManager.listKeystores() }.getOrDefault(emptyList())
+            _uiState.update {
+                it.copy(
+                    keystores = list,
+                    activeKeystore = list.firstOrNull { ks -> ks.isActive } ?: list.firstOrNull(),
+                )
+            }
+        }
+    }
+
+    fun showKeystorePicker(show: Boolean) {
+        if (show) refreshKeystores()
+        _uiState.update { it.copy(isKeystorePickerVisible = show) }
+    }
+
+    fun selectKeystore(id: String) {
+        viewModelScope.launch {
+            apkSignerManager.setActiveKeystore(id).onSuccess { list ->
+                val active = list.firstOrNull { it.isActive } ?: list.firstOrNull()
+                _uiState.update {
+                    it.copy(
+                        keystores = list,
+                        activeKeystore = active,
+                        isKeystorePickerVisible = false,
+                    )
+                }
+                if (active != null) {
+                    _events.send(
+                        MainEvent.ShowMessage(context.getString(R.string.keystore_switched_success, active.alias))
+                    )
+                }
+            }
+        }
     }
 
     private fun observeSettings() {
@@ -227,150 +274,11 @@ class MainScreenViewModel(
         }
     }
 
-    private fun observeMergeWorker() {
-        viewModelScope.launch {
-            workManager.getWorkInfosForUniqueWorkFlow(ApkMergerWorker.WORK_NAME).collect { workInfos ->
-                val workInfo = workInfos.firstOrNull() ?: return@collect
-                when (workInfo.state) {
-                    WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> {
-                        if (_uiState.value.isMerging) {
-                            _uiState.update {
-                                it.copy(
-                                    mergeProgress = 0.05f,
-                                    mergeStatusText = context.getString(R.string.status_analyzing_structure, it.selectedSplitItems.size)
-                                )
-                            }
-                        }
-                    }
-                    WorkInfo.State.RUNNING -> {
-                        val progress = workInfo.progress.getFloat(ApkMergerWorker.KEY_PROGRESS, 0.05f)
-                        val statusText = workInfo.progress.getString(ApkMergerWorker.KEY_STATUS_TEXT)
-                            ?: context.getString(R.string.status_merging_resources)
-                        _uiState.update {
-                            it.copy(
-                                isMerging = true,
-                                mergeProgress = progress,
-                                mergeStatusText = statusText
-                            )
-                        }
-                    }
-                    WorkInfo.State.SUCCEEDED -> {
-                        val wasMerging = _uiState.value.isMerging
-                        val outPath = workInfo.outputData.getString(ApkMergerWorker.KEY_OUTPUT_FILE_PATH)
-                        val displayPath = workInfo.outputData.getString(ApkMergerWorker.KEY_DISPLAY_PATH) ?: outPath ?: ""
-                        val outFile = outPath?.let { File(it) }
-                        _uiState.update {
-                            it.copy(
-                                isMerging = false,
-                                mergeProgress = 1.0f,
-                                mergeStatusText = context.getString(R.string.status_merge_completed),
-                                lastCompletedApkFile = outFile,
-                                lastCompletedDisplayPath = displayPath
-                            )
-                        }
-                        if (wasMerging && outFile != null) {
-                            val uri = try {
-                                androidx.core.content.FileProvider.getUriForFile(
-                                    context,
-                                    "${context.packageName}.provider",
-                                    outFile
-                                )
-                            } catch (e: Exception) {
-                                Uri.fromFile(outFile)
-                            }
-                            _events.send(MainEvent.MergeCompleted(displayPath, outFile, uri))
-                        }
-                    }
-                    WorkInfo.State.FAILED -> {
-                        val wasMerging = _uiState.value.isMerging
-                        val errorMsg = workInfo.outputData.getString(ApkMergerWorker.KEY_ERROR_MESSAGE)
-                            ?: context.getString(R.string.msg_merge_failed, "Unknown error")
-                        _uiState.update {
-                            it.copy(
-                                isMerging = false,
-                                mergeProgress = 0f,
-                                mergeStatusText = ""
-                            )
-                        }
-                        if (wasMerging) {
-                            _events.send(MainEvent.ShowMessage(context.getString(R.string.msg_merge_failed, errorMsg)))
-                        }
-                    }
-                    WorkInfo.State.CANCELLED -> {
-                        _uiState.update {
-                            it.copy(
-                                isMerging = false,
-                                mergeProgress = 0f,
-                                mergeStatusText = ""
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
+    private fun observeMergeWorker() = singleMergeHandler.observe()
 
-    fun onStartMerge() {
-        val state = _uiState.value
-        val appName = state.selectedAppName
-        if (appName == null) {
-            viewModelScope.launch {
-                _events.send(MainEvent.ShowMessage(context.getString(R.string.msg_please_select_file)))
-            }
-            return
-        }
+    fun onStartMerge() = singleMergeHandler.startMerge(currentInstalledApp, currentExternalPackage)
 
-        val toMerge = state.selectedSplitItems
-        if (toMerge.isEmpty()) {
-            viewModelScope.launch {
-                _events.send(MainEvent.ShowMessage(context.getString(R.string.msg_please_select_component)))
-            }
-            return
-        }
-
-        _uiState.update {
-            it.copy(
-                isMerging = true,
-                mergeProgress = 0.05f,
-                mergeStatusText = context.getString(R.string.status_analyzing_structure, toMerge.size)
-            )
-        }
-
-        val inputData = workDataOf(
-            ApkMergerWorker.KEY_IS_INSTALLED_APP to state.isInstalledApp,
-            ApkMergerWorker.KEY_INSTALLED_BASE_APK_PATH to currentInstalledApp?.baseApkPath,
-            ApkMergerWorker.KEY_INSTALLED_SPLIT_PATHS to (currentInstalledApp?.splitPaths ?: emptyList()).toTypedArray(),
-            ApkMergerWorker.KEY_EXTERNAL_SOURCE_URI to currentExternalPackage?.sourceUri?.toString(),
-            ApkMergerWorker.KEY_SELECTED_SPLIT_NAMES to toMerge.toTypedArray(),
-            ApkMergerWorker.KEY_AUTO_SIGN to state.autoSignMergedApk,
-            ApkMergerWorker.KEY_BYPASS_SIGNATURE to state.bypassSignature,
-            ApkMergerWorker.KEY_APP_NAME to appName,
-            ApkMergerWorker.KEY_PACKAGE_NAME to state.selectedPackageName,
-            ApkMergerWorker.KEY_VERSION_NAME to state.selectedVersionName
-        )
-
-        val workRequest = OneTimeWorkRequestBuilder<ApkMergerWorker>()
-            .setInputData(inputData)
-            .addTag("apk_merge")
-            .build()
-
-        workManager.enqueueUniqueWork(
-            ApkMergerWorker.WORK_NAME,
-            ExistingWorkPolicy.REPLACE,
-            workRequest
-        )
-    }
-
-    fun onCancelMerge() {
-        workManager.cancelUniqueWork(ApkMergerWorker.WORK_NAME)
-        _uiState.update {
-            it.copy(
-                isMerging = false,
-                mergeProgress = 0f,
-                mergeStatusText = ""
-            )
-        }
-    }
+    fun onCancelMerge() = singleMergeHandler.cancelMerge()
 
     private val batchMergeHandler = BatchMergeHandler(
         context = context,
@@ -444,9 +352,16 @@ class MainScreenViewModel(
         _uiState.update { it.copy(isSignatureSheetVisible = visible) }
     }
 
-    fun inspectApkSignature(file: File) {
+    fun inspectApkSignature(
+        file: File,
+        preloaded: app.pwhs.universalantisplit.domain.signature.AppSignatureInfo? = null,
+    ) {
+        if (preloaded != null) {
+            _uiState.update { it.copy(signatureInfo = preloaded, isSignatureSheetVisible = true) }
+            return
+        }
         viewModelScope.launch {
-            val sig = withContext(Dispatchers.IO) { ApkSignatureReader.readFromApkFile(file) }
+            val sig = withContext(Dispatchers.IO) { ApkSignatureReader.readFromApkFile(file, context) }
             _uiState.update { it.copy(signatureInfo = sig, isSignatureSheetVisible = true) }
         }
     }
@@ -476,6 +391,8 @@ class MainScreenViewModel(
                 installedApps = it.installedApps,
                 autoSignMergedApk = it.autoSignMergedApk,
                 bypassSignature = it.bypassSignature,
+                keystores = it.keystores,
+                activeKeystore = it.activeKeystore,
             )
         }
     }

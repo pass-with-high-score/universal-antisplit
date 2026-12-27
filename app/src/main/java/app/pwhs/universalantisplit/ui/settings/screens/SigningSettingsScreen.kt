@@ -116,12 +116,14 @@ fun SigningSettingsScreen(
             item {
                 Box(modifier = Modifier.padding(top = 4.dp)) {
                     KeystoreSettingsCard(
-                        keystoreInfo = state.keystoreInfo,
+                        keystores = state.keystores,
                         isLoading = state.isKeystoreLoading,
                         message = state.keystoreMessage,
+                        onSelectKeystore = viewModel::selectKeystore,
+                        onCreateKeystore = viewModel::createKeystore,
                         onExportKeystore = viewModel::exportKeystore,
                         onImportKeystore = viewModel::importKeystore,
-                        onResetKeystore = viewModel::resetKeystore,
+                        onDeleteKeystore = viewModel::deleteKeystore,
                         onClearMessage = viewModel::clearKeystoreMessage,
                     )
                 }

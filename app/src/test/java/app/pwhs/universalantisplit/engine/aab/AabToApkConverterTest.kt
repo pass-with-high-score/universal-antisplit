@@ -88,6 +88,36 @@ class AabToApkConverterTest {
     }
 
     @Test
+    fun convertAdditionalRealAabsIfPresent() = runTest {
+        val cases = listOf(
+            "/tmp/blockads.aab" to "/tmp/blockads_from_aab.apk",
+            "/tmp/universal-installer.aab" to "/tmp/universal-installer_from_aab.apk",
+        )
+        for ((inPath, outPath) in cases) {
+            val aab = File(inPath)
+            if (!aab.exists()) continue
+
+            val tempDir = File(System.getProperty("java.io.tmpdir"), "aab_extra_${System.currentTimeMillis()}").apply {
+                mkdirs()
+            }
+            val outApk = File(outPath)
+            val mockContext = mockk<Context>(relaxed = true)
+            every { mockContext.cacheDir } returns tempDir
+            val mockSigner = mockk<ApkSignerManager>(relaxed = true)
+
+            val converter = AabToApkConverter(mockContext, mockSigner)
+            val result = converter.convert(
+                aabFile = aab,
+                outputApkFile = outApk,
+                options = MergeOptions(autoSign = false, align16Kb = true),
+            )
+            assertTrue("Conversion failed for $inPath: ${result.exceptionOrNull()}", result.isSuccess)
+            assertTrue("Output APK missing for $inPath", outApk.exists() && outApk.length() > 100_000L)
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun protoWireReaderDecodesBasicTypes() {
         // field 1 (varint 150): 0x08 0x96 0x01
         // field 2 (string "hi"): 0x12 0x02 'h' 'i'

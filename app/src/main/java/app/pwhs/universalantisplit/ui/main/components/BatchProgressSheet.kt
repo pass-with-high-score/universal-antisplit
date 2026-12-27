@@ -80,7 +80,8 @@ fun BatchProgressSheet(
         sheetState = sheetState,
         dragHandle = null,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp,
         modifier = modifier
     ) {
         Column(

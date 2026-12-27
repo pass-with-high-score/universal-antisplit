@@ -68,6 +68,7 @@ class MainScreenViewModelTest {
             workManager = mockWorkManager,
             appCacheManager = mockCacheManager,
             apkInstaller = mockk(relaxed = true),
+            apkSignerManager = mockk(relaxed = true),
         )
     }
 

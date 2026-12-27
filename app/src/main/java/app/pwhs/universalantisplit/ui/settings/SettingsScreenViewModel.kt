@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 import android.net.Uri
 import app.pwhs.universalantisplit.domain.KeystoreInfo
 import app.pwhs.universalantisplit.engine.signer.ApkSignerManager
+import app.pwhs.universalantisplit.engine.signer.CreateKeystoreParams
 import app.pwhs.universalantisplit.engine.updater.AppUpdateChecker
 import app.pwhs.universalantisplit.R
 import timber.log.Timber
@@ -39,6 +40,7 @@ data class SettingsUiState(
     val appLanguage: AppLanguage = AppLanguage.System,
     val appVersion: String = "1.0.1",
     val keystoreInfo: KeystoreInfo? = null,
+    val keystores: List<KeystoreInfo> = emptyList(),
     val isKeystoreLoading: Boolean = false,
     val keystoreMessage: String? = null,
 )
@@ -172,17 +174,66 @@ class SettingsScreenViewModel(
     fun loadKeystoreInfo() {
         viewModelScope.launch {
             _uiState.update { it.copy(isKeystoreLoading = true) }
-            val info = apkSignerManager.getKeystoreInfo()
-            _uiState.update { it.copy(keystoreInfo = info, isKeystoreLoading = false) }
+            val list = apkSignerManager.listKeystores()
+            _uiState.update {
+                it.copy(
+                    keystores = list,
+                    keystoreInfo = list.firstOrNull { ks -> ks.isActive } ?: list.firstOrNull(),
+                    isKeystoreLoading = false,
+                )
+            }
         }
     }
 
-    fun exportKeystore(uri: Uri) {
+    fun selectKeystore(id: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isKeystoreLoading = true) }
+            apkSignerManager.setActiveKeystore(id)
+                .onSuccess { list ->
+                    val active = list.firstOrNull { it.isActive } ?: list.firstOrNull()
+                    _uiState.update {
+                        it.copy(
+                            keystores = list,
+                            keystoreInfo = active,
+                            isKeystoreLoading = false,
+                            keystoreMessage = active?.let { ks ->
+                                context.getString(R.string.keystore_switched_success, ks.alias)
+                            },
+                        )
+                    }
+                }
+                .onFailure {
+                    _uiState.update { it.copy(isKeystoreLoading = false) }
+                }
+        }
+    }
+
+    fun deleteKeystore(id: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isKeystoreLoading = true) }
+            apkSignerManager.deleteKeystore(id)
+                .onSuccess { list ->
+                    _uiState.update {
+                        it.copy(
+                            keystores = list,
+                            keystoreInfo = list.firstOrNull { it.isActive } ?: list.firstOrNull(),
+                            isKeystoreLoading = false,
+                            keystoreMessage = context.getString(R.string.keystore_delete_success),
+                        )
+                    }
+                }
+                .onFailure {
+                    _uiState.update { it.copy(isKeystoreLoading = false) }
+                }
+        }
+    }
+
+    fun exportKeystore(uri: Uri, keystoreId: String? = null) {
         viewModelScope.launch {
             _uiState.update { it.copy(isKeystoreLoading = true) }
             val result = runCatching {
                 context.contentResolver.openOutputStream(uri)?.use { output ->
-                    apkSignerManager.exportKeystore(output).getOrThrow()
+                    apkSignerManager.exportKeystore(output, keystoreId).getOrThrow()
                 } ?: throw IllegalStateException("Could not open output stream")
             }
             if (result.isSuccess) {
@@ -215,10 +266,11 @@ class SettingsScreenViewModel(
                     apkSignerManager.importKeystore(input, password, alias).getOrThrow()
                 } ?: throw IllegalStateException("Could not open input stream")
             }
-            result.onSuccess { newInfo ->
+            result.onSuccess { list ->
                 _uiState.update {
                     it.copy(
-                        keystoreInfo = newInfo,
+                        keystores = list,
+                        keystoreInfo = list.firstOrNull { it.isActive } ?: list.firstOrNull(),
                         isKeystoreLoading = false,
                         keystoreMessage = context.getString(R.string.keystore_import_success)
                     )
@@ -238,12 +290,54 @@ class SettingsScreenViewModel(
         }
     }
 
+    fun createKeystore(params: CreateKeystoreParams, backupUri: Uri? = null) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isKeystoreLoading = true) }
+            val result = runCatching {
+                if (backupUri != null) {
+                    context.contentResolver.openOutputStream(backupUri)?.use { output ->
+                        apkSignerManager.createKeystore(params, output).getOrThrow()
+                    } ?: throw IllegalStateException("Could not open output stream")
+                } else {
+                    apkSignerManager.createKeystore(params).getOrThrow()
+                }
+            }
+            result.onSuccess { list ->
+                _uiState.update {
+                    it.copy(
+                        keystores = list,
+                        keystoreInfo = list.firstOrNull { it.isActive } ?: list.firstOrNull(),
+                        isKeystoreLoading = false,
+                        keystoreMessage = context.getString(R.string.keystore_create_success)
+                    )
+                }
+            }.onFailure { error ->
+                Timber.e(error, "Failed to create keystore")
+                _uiState.update {
+                    it.copy(
+                        isKeystoreLoading = false,
+                        keystoreMessage = context.getString(
+                            R.string.keystore_create_error,
+                            error.localizedMessage ?: "Unknown error"
+                        )
+                    )
+                }
+            }
+        }
+    }
+
     fun resetKeystore() {
         viewModelScope.launch {
             _uiState.update { it.copy(isKeystoreLoading = true) }
             apkSignerManager.resetToDefaultKeystore()
-                .onSuccess { info ->
-                    _uiState.update { it.copy(keystoreInfo = info, isKeystoreLoading = false) }
+                .onSuccess { list ->
+                    _uiState.update {
+                        it.copy(
+                            keystores = list,
+                            keystoreInfo = list.firstOrNull { it.isActive } ?: list.firstOrNull(),
+                            isKeystoreLoading = false,
+                        )
+                    }
                 }
                 .onFailure {
                     _uiState.update { it.copy(isKeystoreLoading = false) }

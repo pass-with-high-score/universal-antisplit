@@ -34,6 +34,9 @@ data class MainUiState(
     val isClearCacheDialogVisible: Boolean = false,
     val signatureInfo: app.pwhs.universalantisplit.domain.signature.AppSignatureInfo? = null,
     val isSignatureSheetVisible: Boolean = false,
+    val keystores: List<app.pwhs.universalantisplit.domain.KeystoreInfo> = emptyList(),
+    val activeKeystore: app.pwhs.universalantisplit.domain.KeystoreInfo? = null,
+    val isKeystorePickerVisible: Boolean = false,
 )
 
 sealed interface MainEvent {

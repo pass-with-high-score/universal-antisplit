@@ -69,6 +69,8 @@ import app.pwhs.universalantisplit.theme.LocalExtendedColors
 import app.pwhs.universalantisplit.theme.Spacing
 import org.koin.androidx.compose.koinViewModel
 import app.pwhs.universalantisplit.ui.components.AppPickerSheet
+import app.pwhs.universalantisplit.ui.components.KeystorePickerSheet
+import app.pwhs.universalantisplit.ui.components.SigningKeySelectorRow
 import app.pwhs.universalantisplit.ui.main.components.ClearCacheDialog
 import app.pwhs.universalantisplit.ui.components.EmptyStateView
 import app.pwhs.universalantisplit.ui.components.SettingsSection
@@ -105,6 +107,7 @@ fun MainScreen(
     }
 
     LaunchedEffect(viewModel) {
+        viewModel.refreshKeystores()
         viewModel.events.collect { event ->
             when (event) {
                 is MainEvent.ShowMessage -> {
@@ -166,13 +169,12 @@ fun MainScreen(
         )
     }
 
-    successDialogData?.let { (path, file) ->
+    if (successDialogData != null && !state.isSignatureSheetVisible) {
+        val (path, file) = successDialogData!!
         MergeSuccessDialog(
             outputPath = path,
             outputFile = file,
-            onInstall = {
-                viewModel.installApk(it)
-            },
+            onInstall = { viewModel.installApk(it) },
             onShare = {
                 runCatching {
                     val shareIntent = Intent.createChooser(viewModel.getShareIntent(it), null)
@@ -180,7 +182,7 @@ fun MainScreen(
                     context.startActivity(shareIntent)
                 }
             },
-            onViewSignature = { viewModel.inspectApkSignature(it) },
+            onViewSignature = { f, preloaded -> viewModel.inspectApkSignature(f, preloaded) },
             onDismiss = { successDialogData = null }
         )
     }
@@ -189,6 +191,14 @@ fun MainScreen(
         SignatureDetailsBottomSheet(
             signatureInfo = state.signatureInfo,
             onDismiss = { viewModel.setSignatureSheetVisible(false) },
+        )
+    }
+
+    if (state.isKeystorePickerVisible) {
+        KeystorePickerSheet(
+            keystores = state.keystores,
+            onSelect = { viewModel.selectKeystore(it.id) },
+            onDismiss = { viewModel.showKeystorePicker(false) },
         )
     }
 
@@ -388,6 +398,15 @@ fun MainScreen(
                             Switch(
                                 checked = state.autoSignMergedApk,
                                 onCheckedChange = { viewModel.onToggleAutoSign(it) }
+                            )
+                        }
+
+                        if (state.autoSignMergedApk) {
+                            Spacer(Modifier.height(Spacing.M))
+                            SigningKeySelectorRow(
+                                activeKeystore = state.activeKeystore,
+                                keystoreCount = state.keystores.size,
+                                onClick = { viewModel.showKeystorePicker(true) },
                             )
                         }
 

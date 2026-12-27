@@ -162,6 +162,34 @@
     <string name="keystore_password_field">Mật khẩu Keystore</string>
     <string name="keystore_alias_field">Bí danh (Alias)</string>
     <string name="keystore_fingerprint_copied">Đã sao chép dấu vân tay SHA-256</string>
+    <string name="keystore_create_title">Tạo Keystore</string>
+    <string name="keystore_create_dialog_title">Tạo Keystore mới</string>
+    <string name="keystore_create_dialog_desc">Tạo chứng chỉ ký RSA mới ngay trên thiết bị và đặt làm khóa ký đang dùng.</string>
+    <string name="keystore_cn_field">Tên chứng chỉ (CN)</string>
+    <string name="keystore_org_field">Tổ chức (O, tùy chọn)</string>
+    <string name="keystore_country_field">Quốc gia (2 ký tự)</string>
+    <string name="keystore_validity_field">Hiệu lực (năm)</string>
+    <string name="keystore_key_size_label">Độ dài khóa</string>
+    <string name="keystore_rsa_2048">RSA 2048</string>
+    <string name="keystore_rsa_4096">RSA 4096</string>
+    <string name="keystore_save_backup_label">Lưu kèm bản sao lưu (.p12)</string>
+    <string name="keystore_backup_password_hint">Mật khẩu tệp sao lưu .p12 (tối thiểu 6 ký tự)</string>
+    <string name="keystore_create_action">Tạo mới</string>
+    <string name="keystore_create_success">Đã tạo và kích hoạt Keystore mới</string>
+    <string name="keystore_create_error">Không thể tạo Keystore: %1$s</string>
+    <string name="keystore_error_cn_required">Vui lòng nhập tên chứng chỉ (CN)</string>
+    <string name="keystore_error_alias_required">Vui lòng nhập bí danh (Alias)</string>
+    <string name="keystore_error_password_short">Mật khẩu phải có ít nhất 6 ký tự</string>
+    <string name="keystore_list_title">Danh sách Keystore (%1$d)</string>
+    <string name="keystore_active_badge">Đang dùng</string>
+    <string name="keystore_switched_success">Đã chuyển khóa ký sang %1$s</string>
+    <string name="keystore_delete_title">Xóa Keystore?</string>
+    <string name="keystore_delete_message">Xóa \"%1$s\" khỏi danh sách? Hãy đảm bảo bạn đã sao lưu nếu vẫn cần khóa này.</string>
+    <string name="keystore_delete_success">Đã xóa Keystore</string>
+    <string name="keystore_picker_title">Chọn khóa ký APK</string>
+    <string name="keystore_picker_subtitle">Chọn keystore dùng để ký tệp APK sau khi gộp</string>
+    <string name="setting_signing_key_label">Khóa ký đang dùng</string>
+    <string name="setting_signing_key_change">Đổi</string>
 
     <!-- Dọn cache màn hình chính -->
     <string name="home_clear_cache_tooltip">Dọn dẹp bộ nhớ đệm</string>
@@ -381,6 +409,8 @@
     <string name="signature_no_signatures_found">Không tìm thấy chữ ký hợp lệ</string>
     <string name="signature_read_error">Lỗi đọc chữ ký: %1$s</string>
     <string name="signature_btn_view_merged">Xem chữ ký APK đã gộp</string>
+    <string name="signature_signed_cert_label">Chứng chỉ đã ký</string>
+    <string name="signature_cert_numbered">Chứng chỉ #%1$d</string>
     <string name="about_project_repo">pass-with-high-score/universal-antisplit</string>
     <string name="about_project_subtitle">Fast, modern standalone APK merger &amp; anti-split tool for Android</string>
     <string name="about_view_on_github">Xem dự án trên GitHub</string>

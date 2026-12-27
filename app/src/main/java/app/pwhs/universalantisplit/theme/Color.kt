@@ -13,16 +13,16 @@ val OnPrimaryDark = Color(0xFF431407)
 val PrimaryContainerDark = Color(0xFF9A3412)
 val OnPrimaryContainerDark = Color(0xFFFFEDD5)
 
-// ── Secondary: Slate Blue ────────────────────────────────
-val SecondaryLight = Color(0xFF3B82F6)
+// ── Secondary: Warm Amber / Orange Tonal ─────────────────
+val SecondaryLight = Color(0xFF9A3412)
 val OnSecondaryLight = Color(0xFFFFFFFF)
-val SecondaryContainerLight = Color(0xFFE0E7FF)
-val OnSecondaryContainerLight = Color(0xFF001D3A)
+val SecondaryContainerLight = Color(0xFFFFEDD5)
+val OnSecondaryContainerLight = Color(0xFF7C2D12)
 
-val SecondaryDark = Color(0xFF7DD3FC)
-val OnSecondaryDark = Color(0xFF003353)
-val SecondaryContainerDark = Color(0xFF0C4A6E)
-val OnSecondaryContainerDark = Color(0xFFE0E7FF)
+val SecondaryDark = Color(0xFFFDBA74)
+val OnSecondaryDark = Color(0xFF431407)
+val SecondaryContainerDark = Color(0xFF5C2810)
+val OnSecondaryContainerDark = Color(0xFFFFEDD5)
 
 // ── Tertiary: Teal ───────────────────────────────────────
 val TertiaryLight = Color(0xFF0D9488)
@@ -47,19 +47,19 @@ val ErrorContainerDark = Color(0xFF93000A)
 val OnErrorContainerDark = Color(0xFFFEE2E2)
 
 // ── Surfaces: Light ──────────────────────────────────────
-val BackgroundLight = Color(0xFFF8FAFC)
+val BackgroundLight = Color(0xFFFFFFFF)
 val OnBackgroundLight = Color(0xFF0F172A)
 val SurfaceLight = Color(0xFFFFFFFF)
 val OnSurfaceLight = Color(0xFF0F172A)
-val SurfaceVariantLight = Color(0xFFF1F5F9)
+val SurfaceVariantLight = Color(0xFFF8FAFC)
 val OnSurfaceVariantLight = Color(0xFF475569)
 val OutlineLight = Color(0xFF94A3B8)
-val OutlineVariantLight = Color(0xFFE2E8F0)
+val OutlineVariantLight = Color(0xFFE5EAF0)
 val SurfaceContainerLowestLight = Color(0xFFFFFFFF)
-val SurfaceContainerLowLight = Color(0xFFF8FAFC)
-val SurfaceContainerLight = Color(0xFFF1F5F9)
-val SurfaceContainerHighLight = Color(0xFFE2E8F0)
-val SurfaceContainerHighestLight = Color(0xFFCBD5E1)
+val SurfaceContainerLowLight = Color(0xFFFCFDFF)
+val SurfaceContainerLight = Color(0xFFF8FAFC)
+val SurfaceContainerHighLight = Color(0xFFF3F6F9)
+val SurfaceContainerHighestLight = Color(0xFFEAEEF3)
 
 // ── Surfaces: Dark ───────────────────────────────────────
 val BackgroundDark = Color(0xFF0B1120)

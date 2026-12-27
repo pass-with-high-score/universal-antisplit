@@ -152,8 +152,8 @@ internal object AabProtoItemParser {
                     result = ProtoItemValue.Raw(ValueType.NULL, 1) // DATA_NULL_EMPTY
                 }
                 3 -> result = ProtoItemValue.Raw(ValueType.FLOAT, reader.readFixed32())
-                4 -> result = ProtoItemValue.Raw(ValueType.DIMENSION, reader.readVarint32())
-                5 -> result = ProtoItemValue.Raw(ValueType.FRACTION, reader.readVarint32())
+                4 -> result = ProtoItemValue.Raw(ValueType.DIMENSION, if (wire == ProtoWireReader.WIRE_FIXED32) reader.readFixed32() else reader.readVarint32())
+                5 -> result = ProtoItemValue.Raw(ValueType.FRACTION, if (wire == ProtoWireReader.WIRE_FIXED32) reader.readFixed32() else reader.readVarint32())
                 6 -> result = ProtoItemValue.Raw(ValueType.DEC, reader.readVarint32())
                 7 -> result = ProtoItemValue.Raw(ValueType.HEX, reader.readVarint32())
                 8 -> result = ProtoItemValue.Raw(ValueType.BOOLEAN, if (reader.readBool()) -1 else 0)
@@ -161,6 +161,8 @@ internal object AabProtoItemParser {
                 10 -> result = ProtoItemValue.Raw(ValueType.COLOR_RGB8, reader.readVarint32())
                 11 -> result = ProtoItemValue.Raw(ValueType.COLOR_ARGB4, reader.readVarint32())
                 12 -> result = ProtoItemValue.Raw(ValueType.COLOR_RGB4, reader.readVarint32())
+                13 -> result = ProtoItemValue.Raw(ValueType.DIMENSION, reader.readVarint32())
+                14 -> result = ProtoItemValue.Raw(ValueType.FRACTION, reader.readVarint32())
                 else -> reader.skipField(wire)
             }
         }

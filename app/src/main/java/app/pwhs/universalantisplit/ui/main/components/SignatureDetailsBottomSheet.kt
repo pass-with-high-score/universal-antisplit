@@ -255,7 +255,7 @@ private fun CertificateCard(
         ) {
             if (certIndex != null) {
                 Text(
-                    text = "Chứng chỉ #$certIndex",
+                    text = stringResource(R.string.signature_cert_numbered, certIndex),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
