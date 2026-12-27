@@ -18,6 +18,8 @@ data class MainUiState(
     val autoSignMergedApk: Boolean = true,
     val bypassSignature: Boolean = false,
     val isMerging: Boolean = false,
+    val isAnalyzingFile: Boolean = false,
+    val analyzingFileName: String? = null,
     val mergeProgress: Float = 0f,
     val mergeStatusText: String = "",
     val installedApps: List<InstalledAppInfo> = emptyList(),

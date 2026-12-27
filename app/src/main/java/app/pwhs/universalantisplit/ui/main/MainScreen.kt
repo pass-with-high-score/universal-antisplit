@@ -77,6 +77,8 @@ import app.pwhs.universalantisplit.ui.components.SettingsSection
 import app.pwhs.universalantisplit.ui.main.components.BatchMiniProgressBar
 import app.pwhs.universalantisplit.ui.main.components.BatchProgressSheet
 import app.pwhs.universalantisplit.ui.main.components.BatchSummaryDialog
+import app.pwhs.universalantisplit.ui.main.components.FileAnalyzingCard
+import app.pwhs.universalantisplit.ui.main.components.FileSelectionEmptyCard
 import app.pwhs.universalantisplit.ui.main.components.MergeProgressSheet
 import app.pwhs.universalantisplit.ui.main.components.MergeSuccessDialog
 import app.pwhs.universalantisplit.ui.main.components.SelectedAppCard
@@ -273,92 +275,51 @@ fun MainScreen(
             ) {
             item { Spacer(Modifier.height(Spacing.XS)) }
 
-            // File selection banner / Empty state
+            // File selection banner / Analyzing state / Empty state
             item {
-                if (state.selectedAppName == null) {
-                    OutlinedCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.extraLarge,
-                        colors = CardDefaults.outlinedCardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                        ),
-                        border = CardDefaults.outlinedCardBorder()
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(Spacing.L),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            EmptyStateView(
-                                icon = Icons.Rounded.Layers,
-                                title = stringResource(R.string.empty_state_title),
-                                subtitle = stringResource(R.string.empty_state_subtitle),
-                            )
-
-                            Spacer(Modifier.height(Spacing.L))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(Spacing.M)
-                            ) {
-                                Button(
-                                    onClick = { viewModel.showAppPicker(true) },
-                                    modifier = Modifier.weight(1f),
-                                    shape = MaterialTheme.shapes.large
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Apps,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(Modifier.width(Spacing.S))
-                                    Text(stringResource(R.string.btn_installed_apps), maxLines = 1)
-                                }
-
-                                FilledTonalButton(
-                                    onClick = {
-                                        filePickerLauncher.launch(
-                                            arrayOf("*/*", "application/vnd.android.package-archive", "application/zip", "application/octet-stream")
-                                        )
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                    shape = MaterialTheme.shapes.large
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.FolderOpen,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(Modifier.width(Spacing.S))
-                                    Text(stringResource(R.string.btn_pick_external_file), maxLines = 1)
-                                }
-                            }
-                        }
+                when {
+                    state.isAnalyzingFile -> {
+                        FileAnalyzingCard(fileName = state.analyzingFileName)
                     }
-                } else {
-                    SelectedAppCard(
-                        appName = state.selectedAppName ?: "",
-                        packageName = state.selectedPackageName,
-                        versionName = state.selectedVersionName,
-                        fileSize = state.selectedFileSize,
-                        splitCount = state.splitCount,
-                        isPairIpDetected = state.isPairIpDetected,
-                        isInstalledApp = state.isInstalledApp,
-                        iconBitmap = state.iconBitmap,
-                        onChangeClick = { viewModel.onReset() },
-                        extendedColors = extendedColors,
-                        integrityResult = state.integrityResult,
-                        signatureInfo = state.signatureInfo,
-                        onViewSignatureClick = if (state.signatureInfo != null) {
-                            { viewModel.setSignatureSheetVisible(true) }
-                        } else null,
-                    )
+                    state.selectedAppName == null -> {
+                        FileSelectionEmptyCard(
+                            onPickInstalledApp = { viewModel.showAppPicker(true) },
+                            onPickExternalFile = {
+                                filePickerLauncher.launch(
+                                    arrayOf(
+                                        "*/*",
+                                        "application/vnd.android.package-archive",
+                                        "application/zip",
+                                        "application/octet-stream"
+                                    )
+                                )
+                            }
+                        )
+                    }
+                    else -> {
+                        SelectedAppCard(
+                            appName = state.selectedAppName ?: "",
+                            packageName = state.selectedPackageName,
+                            versionName = state.selectedVersionName,
+                            fileSize = state.selectedFileSize,
+                            splitCount = state.splitCount,
+                            isPairIpDetected = state.isPairIpDetected,
+                            isInstalledApp = state.isInstalledApp,
+                            iconBitmap = state.iconBitmap,
+                            onChangeClick = { viewModel.onReset() },
+                            extendedColors = extendedColors,
+                            integrityResult = state.integrityResult,
+                            signatureInfo = state.signatureInfo,
+                            onViewSignatureClick = if (state.signatureInfo != null) {
+                                { viewModel.setSignatureSheetVisible(true) }
+                            } else null,
+                        )
+                    }
                 }
             }
 
             // Split items list if selected
-            if (state.splitItems.isNotEmpty()) {
+            if (!state.isAnalyzingFile && state.splitItems.isNotEmpty()) {
                 item {
                     SplitComponentsCard(
                         splitItems = state.splitItems,
@@ -456,7 +417,7 @@ fun MainScreen(
             }
 
             // Action button
-            if (state.selectedAppName != null) {
+            if (!state.isAnalyzingFile && state.selectedAppName != null) {
                 item {
                     Button(
                         onClick = { viewModel.onStartMerge() },

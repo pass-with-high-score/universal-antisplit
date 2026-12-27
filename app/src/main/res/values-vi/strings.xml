@@ -11,6 +11,7 @@
     <string name="status_signing_apk">Đang ký APK bằng Google apksig (v1/v2/v3)...</string>
     <string name="status_merge_completed">Hợp nhất hoàn tất!</string>
     <string name="status_analyzing_file">Đang phân tích tệp...</string>
+    <string name="status_analyzing_file_desc">Đang đọc thông tin gói, biểu tượng và các thành phần split…</string>
     <string name="msg_please_select_file">Vui lòng chọn Split APK / XAPK / APKM trước.</string>
     <string name="msg_please_select_component">Vui lòng chọn ít nhất một thành phần APK để gộp.</string>
     <string name="msg_selected_app">Đã chọn: %1$s</string>
@@ -25,7 +26,7 @@
 
     <!-- Empty State -->
     <string name="empty_state_title">Chưa chọn ứng dụng hoặc tệp nào</string>
-    <string name="empty_state_subtitle">Chọn một ứng dụng cài sẵn trên máy có chứa Split APKs, hoặc duyệt tệp từ bộ nhớ máy (.apk, .xapk, .apkm, .apks).</string>
+    <string name="empty_state_subtitle">Chọn một ứng dụng cài sẵn trên máy có chứa Split APKs, hoặc duyệt tệp từ bộ nhớ máy (.apk, .xapk, .apkm, .apks, .aab).</string>
     <string name="btn_installed_apps">App trong máy</string>
     <string name="btn_pick_external_file">Chọn tệp ngoài</string>
 

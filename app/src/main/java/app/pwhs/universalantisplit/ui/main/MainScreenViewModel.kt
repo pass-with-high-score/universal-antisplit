@@ -221,15 +221,44 @@ class MainScreenViewModel(
 
     fun onExternalFileSelected(uri: Uri) {
         viewModelScope.launch {
-            _events.send(MainEvent.ShowMessage(context.getString(R.string.status_analyzing_file)))
-            val info = packageScanner.inspectExternalFile(uri)
-            if (info != null) {
-                applyExternalPackage(info)
-                _events.send(MainEvent.ShowMessage(context.getString(R.string.msg_loaded_file, info.appName ?: info.name)))
-            } else {
-                _events.send(MainEvent.ShowMessage(context.getString(R.string.msg_cannot_read_file)))
+            val displayName = withContext(Dispatchers.IO) { resolveDisplayName(uri) }
+            _uiState.update {
+                it.copy(
+                    isAnalyzingFile = true,
+                    analyzingFileName = displayName,
+                )
+            }
+            try {
+                val info = packageScanner.inspectExternalFile(uri)
+                if (info != null) {
+                    applyExternalPackage(info)
+                    _events.send(MainEvent.ShowMessage(context.getString(R.string.msg_loaded_file, info.appName ?: info.name)))
+                } else {
+                    _events.send(MainEvent.ShowMessage(context.getString(R.string.msg_cannot_read_file)))
+                }
+            } finally {
+                _uiState.update {
+                    it.copy(
+                        isAnalyzingFile = false,
+                        analyzingFileName = null,
+                    )
+                }
             }
         }
+    }
+
+    private fun resolveDisplayName(uri: Uri): String? {
+        return runCatching {
+            context.contentResolver?.query(
+                uri,
+                arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            } ?: uri.lastPathSegment?.substringAfterLast('/')
+        }.getOrNull()
     }
 
     fun onToggleSplitItem(item: String) {
@@ -329,21 +358,38 @@ class MainScreenViewModel(
     fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
         viewModelScope.launch {
-            _events.send(MainEvent.ShowMessage(context.getString(R.string.msg_loading_intent_source)))
-            when (val result = externalIntentHandler.processIntent(intent, onAutoSignOverride = { onToggleAutoSign(it) })) {
-                is IntentProcessResult.TargetAppFound -> {
-                    onInstalledAppSelected(result.app)
-                    if (result.autoStart) onStartMerge()
+            val displayName = intent.data?.let { uri ->
+                withContext(Dispatchers.IO) { resolveDisplayName(uri) }
+            }
+            _uiState.update {
+                it.copy(
+                    isAnalyzingFile = true,
+                    analyzingFileName = displayName,
+                )
+            }
+            try {
+                when (val result = externalIntentHandler.processIntent(intent, onAutoSignOverride = { onToggleAutoSign(it) })) {
+                    is IntentProcessResult.TargetAppFound -> {
+                        onInstalledAppSelected(result.app)
+                        if (result.autoStart) onStartMerge()
+                    }
+                    is IntentProcessResult.ExternalFileLoaded -> {
+                        applyExternalPackage(result.info)
+                        _events.send(MainEvent.ShowMessage(context.getString(R.string.msg_file_received_from_app, result.info.appName ?: result.info.name)))
+                        if (result.autoStart) onStartMerge()
+                    }
+                    is IntentProcessResult.Message -> {
+                        _events.send(MainEvent.ShowMessage(result.message))
+                    }
+                    null -> {}
                 }
-                is IntentProcessResult.ExternalFileLoaded -> {
-                    applyExternalPackage(result.info)
-                    _events.send(MainEvent.ShowMessage(context.getString(R.string.msg_file_received_from_app, result.info.appName ?: result.info.name)))
-                    if (result.autoStart) onStartMerge()
+            } finally {
+                _uiState.update {
+                    it.copy(
+                        isAnalyzingFile = false,
+                        analyzingFileName = null,
+                    )
                 }
-                is IntentProcessResult.Message -> {
-                    _events.send(MainEvent.ShowMessage(result.message))
-                }
-                null -> {}
             }
         }
     }

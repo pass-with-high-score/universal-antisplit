@@ -9,6 +9,7 @@
     <string name="status_signing_apk">Signing APK with Google apksig (v1/v2/v3)...</string>
     <string name="status_merge_completed">Merge complete!</string>
     <string name="status_analyzing_file">Analyzing file...</string>
+    <string name="status_analyzing_file_desc">Reading package info, icon, and split components…</string>
     <string name="msg_please_select_file">Please select a Split APK / XAPK / APKM first.</string>
     <string name="msg_please_select_component">Please select at least one APK component to merge.</string>
     <string name="msg_selected_app">Selected: %1$s</string>
@@ -21,7 +22,7 @@
     <string name="dialog_merge_complete_title">APK merged successfully!</string>
     <string name="dialog_merge_complete_desc">The standalone APK file has been created and saved to:\n%1$s</string>
     <string name="empty_state_title">No app or file selected yet</string>
-    <string name="empty_state_subtitle">Choose an installed app on your device that contains Split APKs, or browse for a file from device storage (.apk, .xapk, .apkm, .apks).</string>
+    <string name="empty_state_subtitle">Choose an installed app on your device that contains Split APKs, or browse for a file from device storage (.apk, .xapk, .apkm, .apks, .aab).</string>
     <string name="btn_installed_apps">Installed apps</string>
     <string name="btn_pick_external_file">Pick external file</string>
     <string name="action_change">Change</string>
