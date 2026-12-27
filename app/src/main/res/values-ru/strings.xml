@@ -403,4 +403,6 @@
     <string name="setting_signing_key_change">Изменить</string>
     <string name="signature_signed_cert_label">Сертификат подписи</string>
     <string name="signature_cert_numbered">Сертификат #%1$d</string>
+    <string name="msg_unsupported_file_format">Неподдерживаемый файл. Выберите .apk, .xapk, .apkm, .apks или .aab</string>
+    <string name="action_refresh">Обновить</string>
 </resources>

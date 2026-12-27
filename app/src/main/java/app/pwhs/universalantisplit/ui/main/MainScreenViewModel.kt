@@ -135,7 +135,7 @@ class MainScreenViewModel(
 
     fun showAppPicker(show: Boolean) {
         _uiState.update { it.copy(isAppPickerVisible = show) }
-        if (show && _uiState.value.installedApps.isEmpty()) {
+        if (show) {
             loadInstalledApps()
         }
     }
@@ -222,6 +222,10 @@ class MainScreenViewModel(
     fun onExternalFileSelected(uri: Uri) {
         viewModelScope.launch {
             val displayName = withContext(Dispatchers.IO) { resolveDisplayName(uri) }
+            if (!app.pwhs.universalantisplit.data.scanner.PackageScanner.isSupportedFileName(displayName)) {
+                _events.send(MainEvent.ShowMessage(context.getString(R.string.msg_unsupported_file_format)))
+                return@launch
+            }
             _uiState.update {
                 it.copy(
                     isAnalyzingFile = true,
@@ -234,7 +238,7 @@ class MainScreenViewModel(
                     applyExternalPackage(info)
                     _events.send(MainEvent.ShowMessage(context.getString(R.string.msg_loaded_file, info.appName ?: info.name)))
                 } else {
-                    _events.send(MainEvent.ShowMessage(context.getString(R.string.msg_cannot_read_file)))
+                    _events.send(MainEvent.ShowMessage(context.getString(R.string.msg_unsupported_file_format)))
                 }
             } finally {
                 _uiState.update {

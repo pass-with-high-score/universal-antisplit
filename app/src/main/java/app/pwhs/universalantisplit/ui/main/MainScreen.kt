@@ -167,7 +167,8 @@ fun MainScreen(
             isLoading = state.isLoadingApps,
             onDismiss = { viewModel.showAppPicker(false) },
             onAppSelected = { app -> viewModel.onInstalledAppSelected(app) },
-            onBatchMergeSelected = { selectedApps -> viewModel.onBatchMergeApps(selectedApps) }
+            onBatchMergeSelected = { selectedApps -> viewModel.onBatchMergeApps(selectedApps) },
+            onRefresh = { viewModel.loadInstalledApps() },
         )
     }
 

@@ -403,4 +403,6 @@
     <string name="setting_signing_key_change">更改</string>
     <string name="signature_signed_cert_label">签名证书</string>
     <string name="signature_cert_numbered">证书 #%1$d</string>
+    <string name="msg_unsupported_file_format">不支持的文件格式。请选择 .apk、.xapk、.apkm、.apks 或 .aab</string>
+    <string name="action_refresh">刷新</string>
 </resources>

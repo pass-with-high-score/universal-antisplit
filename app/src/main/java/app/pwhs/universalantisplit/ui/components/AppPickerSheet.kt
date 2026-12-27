@@ -21,10 +21,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Android
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -70,6 +71,7 @@ fun AppPickerSheet(
     onDismiss: () -> Unit,
     onAppSelected: (InstalledAppInfo) -> Unit,
     onBatchMergeSelected: (List<InstalledAppInfo>) -> Unit = {},
+    onRefresh: () -> Unit = {},
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var searchQuery by remember { mutableStateOf("") }
@@ -118,8 +120,26 @@ fun AppPickerSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                IconButton(onClick = onDismiss) {
-                    Icon(imageVector = Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onRefresh,
+                        enabled = !isLoading,
+                    ) {
+                        if (isLoading && apps.isNotEmpty()) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = stringResource(R.string.action_refresh)
+                            )
+                        }
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(imageVector = Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
+                    }
                 }
             }
 
@@ -244,7 +264,7 @@ fun AppPickerSheet(
             HorizontalDivider()
 
             // App list or loading
-            if (isLoading) {
+            if (isLoading && apps.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()

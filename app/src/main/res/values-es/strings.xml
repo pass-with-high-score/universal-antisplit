@@ -403,4 +403,6 @@
     <string name="setting_signing_key_change">Cambiar</string>
     <string name="signature_signed_cert_label">Certificado de firma</string>
     <string name="signature_cert_numbered">Certificado #%1$d</string>
+    <string name="msg_unsupported_file_format">Archivo no compatible. Selecciona .apk, .xapk, .apkm, .apks o .aab</string>
+    <string name="action_refresh">Actualizar</string>
 </resources>

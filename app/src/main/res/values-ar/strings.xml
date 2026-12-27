@@ -403,4 +403,6 @@
     <string name="setting_signing_key_change">تغيير</string>
     <string name="signature_signed_cert_label">شهادة التوقيع</string>
     <string name="signature_cert_numbered">الشهادة #%1$d</string>
+    <string name="msg_unsupported_file_format">ملف غير مدعوم. يرجى اختيار .apk أو .xapk أو .apkm أو .apks أو .aab</string>
+    <string name="action_refresh">تحديث</string>
 </resources>

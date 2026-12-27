@@ -403,4 +403,6 @@
     <string name="setting_signing_key_change">변경</string>
     <string name="signature_signed_cert_label">서명 인증서</string>
     <string name="signature_cert_numbered">인증서 #%1$d</string>
+    <string name="msg_unsupported_file_format">지원하지 않는 파일입니다. .apk, .xapk, .apkm, .apks 또는 .aab 파일을 선택하세요</string>
+    <string name="action_refresh">새로고침</string>
 </resources>

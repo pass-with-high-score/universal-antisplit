@@ -24,6 +24,17 @@ interface PackageScanner {
     suspend fun getInstalledApps(includeSystem: Boolean = false): List<InstalledAppInfo>
     suspend fun getAppByPackageName(packageName: String): InstalledAppInfo?
     suspend fun inspectExternalFile(uri: Uri): SplitPackageInfo?
+
+    companion object {
+        val SUPPORTED_EXTERNAL_EXTENSIONS = setOf(
+            ".apk", ".xapk", ".apkm", ".apks", ".aab", ".zip"
+        )
+
+        fun isSupportedFileName(fileName: String?): Boolean {
+            val lower = fileName?.lowercase() ?: return true
+            return SUPPORTED_EXTERNAL_EXTENSIONS.any { lower.endsWith(it) }
+        }
+    }
 }
 
 class DefaultPackageScanner(private val context: Context) : PackageScanner {
@@ -136,6 +147,11 @@ class DefaultPackageScanner(private val context: Context) : PackageScanner {
         var extractedVersionName: String? = null
 
         val lowerName = displayName.lowercase()
+        val hasSupportedExtension = PackageScanner.SUPPORTED_EXTERNAL_EXTENSIONS.any { lowerName.endsWith(it) }
+        if (!hasSupportedExtension || !hasZipMagicHeader(uri)) {
+            return@withContext null
+        }
+
         val isSingleApk = lowerName.endsWith(".apk")
         val isAab = lowerName.endsWith(".aab")
 
@@ -269,6 +285,10 @@ class DefaultPackageScanner(private val context: Context) : PackageScanner {
             }
         }
 
+        if (apkEntries.isEmpty() || (isSingleApk && extractedPackageName.isNullOrBlank())) {
+            return@withContext null
+        }
+
         val cleanDisplayName = displayName.substringBeforeLast(".")
         val resolvedAppName = extractedAppName?.takeIf { it.isNotBlank() } ?: cleanDisplayName
 
@@ -283,6 +303,20 @@ class DefaultPackageScanner(private val context: Context) : PackageScanner {
             sourceUri = uri,
             iconBitmap = iconBitmap
         )
+    }
+
+    private fun hasZipMagicHeader(uri: Uri): Boolean {
+        return runCatching {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                val header = ByteArray(4)
+                val read = stream.read(header)
+                read == 4 &&
+                    header[0] == 0x50.toByte() &&
+                    header[1] == 0x4B.toByte() &&
+                    header[2] == 0x03.toByte() &&
+                    header[3] == 0x04.toByte()
+            } ?: false
+        }.getOrDefault(false)
     }
 
     private data class AabScanResult(

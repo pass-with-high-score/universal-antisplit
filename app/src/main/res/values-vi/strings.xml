@@ -17,6 +17,8 @@
     <string name="msg_selected_app">Đã chọn: %1$s</string>
     <string name="msg_loaded_file">Đã nạp: %1$s</string>
     <string name="msg_cannot_read_file">Không thể đọc tệp APK/XAPK/APKM được chọn.</string>
+    <string name="msg_unsupported_file_format">Định dạng tệp không được hỗ trợ. Vui lòng chọn .apk, .xapk, .apkm, .apks hoặc .aab</string>
+    <string name="action_refresh">Làm mới</string>
     <string name="msg_copied_package">Đã sao chép: %1$s</string>
     <string name="msg_merge_failed">Quá trình gộp APK thất bại: %1$s</string>
     <string name="action_install_merged">Cài đặt APK</string>
