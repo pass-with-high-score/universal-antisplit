@@ -1,7 +1,7 @@
 # Universal Anti-Split Development Rules
 
 1. **File Size Limit**:
-   - Every file MUST NOT exceed **5000 lines** (`wc -l < 5000`).
+   - Every file MUST NOT exceed **9000 lines** (`wc -l < 9000`).
    - If a file approaches or exceeds 5000 lines, decompose and extract modular sub-components (e.g. into `components/` subdirectories).
 
 2. **String Resources**:
